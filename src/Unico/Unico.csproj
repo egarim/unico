@@ -23,6 +23,10 @@
     <!-- Exact versions: the host is compiled against this build's internals. -->
     <PackageReference Include="Uno.WinUI" Version="[$(UnoVersion)]" PrivateAssets="none" />
     <PackageReference Include="Uno.WinUI.Runtime" Version="[$(UnoVersion)]" PrivateAssets="none" />
+    <!-- Uno builds some geometry (rounded borders, clips) with SkiaSharp whichever backend draws, so Skia must
+         be loadable everywhere. SkiaSharp itself only brings macOS and Windows natives. -->
+    <PackageReference Include="Uno.WinUI.Composition.Skia" Version="[$(UnoVersion)]" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.156.0" />
     <PackageReference Include="Uno.icu-macos" Version="77.4.1" />
     <PackageReference Include="Uno.icu-win" Version="77.4.1" />
     <None Include="../../README.md;../../NOTICE" Pack="true" PackagePath="/" />

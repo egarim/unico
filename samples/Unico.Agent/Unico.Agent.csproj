@@ -8,8 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Unico/Unico.csproj" />
-    <!-- Only for the pixel comparison (window and pixels modes): Uno's stock Skia backend and macOS window host. -->
-    <PackageReference Include="Uno.WinUI.Composition.Skia" Version="$(UnoVersion)" />
+    <!-- Only for the window mode: Uno's macOS window host. -->
     <PackageReference Include="Uno.WinUI.Runtime.MacOS" Version="$(UnoVersion)" />
   </ItemGroup>
 </Project>
