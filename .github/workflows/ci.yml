@@ -54,8 +54,12 @@ jobs:
         run: |
           dotnet build samples/Unico.Gallery -c Release -p:Version=$VERSION
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x32 --keys '\t \t ' --seconds 3 | tee gallery.txt
-          grep -q "Save pressed 1 time" gallery.txt || grep -q "Remember me: on" gallery.txt
+          grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
+
+      - name: The app runs over SSH on a machine with no display
+        timeout-minutes: 5
+        run: tools/ssh/test.sh
 
       - name: Pack
         run: dotnet pack src/Unico -c Release -o artifacts -p:Version=$VERSION
@@ -65,9 +69,33 @@ jobs:
           name: nuget
           path: artifacts/*.nupkg
 
+  # The same smoke on the other two systems: build, draw a screen, take keys.
+  platforms:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build samples/Unico.Gallery -c Release
+      - name: Stock controls draw and answer the keyboard
+        timeout-minutes: 3
+        shell: bash
+        env:
+          UNICO_TRACE: 1
+        run: |
+          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x32 --keys '\t \t ' --seconds 3 | tee gallery.txt
+          grep -q "Remember me: on" gallery.txt
+          grep -q "\[x\] Remember me" gallery.txt
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
-    needs: build
+    needs: [build, platforms]
     runs-on: ubuntu-latest
     permissions:
       id-token: write   # lets NuGet verify this run came from this repository
