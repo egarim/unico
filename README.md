@@ -63,9 +63,16 @@ There is no separate Uno reference to add: the Unico package depends on Uno Plat
 runtime) and brings it in, along with the build settings that turn a plain console project into an Uno head.
 `Microsoft.UI.Xaml` in the code above *is* Uno: it is Uno's implementation of the WinUI API.
 
-Stock Fluent controls work but look bare, because their one-pixel borders are thinner than a cell and are
-dropped: a button shows its text without a frame. Frame things with cell-sized borders, as the sample does,
-until there is a console theme.
+### Stock controls
+
+The console host adds a small console theme, so the common controls work without any styling: a `Button` is a
+coloured bar, a `CheckBox` is `[x]`, a `RadioButton` is `(•)`, a `ToggleSwitch` is `[ on]`, and `TextBox`,
+`ProgressBar` and `Slider` are one row tall. Tab moves between them, Space or Enter activates, and the focused
+control changes colour. `samples/Unico.Gallery` shows them all. A style your app defines for one of these
+controls wins over the console theme.
+
+Controls without a console template yet (`ComboBox`, list selection, date pickers and so on) still use Fluent's
+one-pixel lines, which are thinner than a cell: they work, but look bare.
 
 One character cell is 8×16 layout units, so a one-cell border is `new Thickness(8, 16, 8, 16)`.
 `FontFamily = "Block"` gives two-row block letters for titles.
@@ -115,8 +122,8 @@ Uno has a pluggable drawing backend. Unico supplies:
   characters and images into half blocks;
 - a host, derived from Uno's headless host, that feeds terminal keys in and writes changed rows out as ANSI.
 
-Known limits: no mouse or paste, no wide characters or emoji, no bold or underline, borders thinner than half
-a cell are dropped, gradients and opacity are ignored.
+Known limits: no mouse or paste, no wide characters or emoji, no bold or underline, a hairline border
+is framed only around boxes of three rows or more, gradients and opacity are ignored.
 
 **The hack you should know about.** The host needs Uno interfaces that are internal, so the Unico assembly is
 named `Uno.UI.Runtime.Headless` to receive Uno's `InternalsVisibleTo` grant. Consequences: Unico is pinned to

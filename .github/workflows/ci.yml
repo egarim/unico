@@ -49,6 +49,14 @@ jobs:
           grep -q "rendered as terminal cells" screen.txt
           grep -q 'asked for: "hi"' screen.txt
 
+      - name: Stock controls draw and answer the keyboard
+        timeout-minutes: 3
+        run: |
+          dotnet build samples/Unico.Gallery -c Release -p:Version=$VERSION
+          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x26 --keys '\t \t ' --seconds 3 | tee gallery.txt
+          grep -q "Save pressed 1 time" gallery.txt || grep -q "Remember me: on" gallery.txt
+          grep -q "\[x\] Remember me" gallery.txt
+
       - name: Pack
         run: dotnet pack src/Unico -c Release -o artifacts -p:Version=$VERSION
 

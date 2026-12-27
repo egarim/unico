@@ -148,7 +148,6 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 	public void DrawRoundedRect(in RoundRectangle roundRect, Color color) => Fill(roundRect.Rect, color);
 
 	/// <summary>A border at least half a cell thick becomes a box-drawing frame on the outer ring of cells.</summary>
-	// ponytail: thinner borders (Fluent's 1px lines) are dropped; a console theme should use one-cell borders.
 	public void DrawRoundedRectBorder(in RoundRectangle outer, in RoundRectangle inner, Color color)
 	{
 		Frame(Dev(outer.Rect), Dev(inner.Rect), color, outer.TopLeft.X > 0);
@@ -157,9 +156,12 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 	private void Frame(Rect o, Rect i, Color color, bool round)
 	{
 		if (color.A < 8) return;
-		if (i.Left - o.Left < W / 2 || i.Top - o.Top < H / 2) { Miss("ThinBorder"); return; }
 		int c0 = (int)Math.Round(o.Left / W), c1 = (int)Math.Round(o.Right / W) - 1;
 		int r0 = (int)Math.Round(o.Top / H), r1 = (int)Math.Round(o.Bottom / H) - 1;
+		// A hairline border has no cells of its own. Around a box of three rows or more it still gets a frame,
+		// drawn over the outermost cells (the box's padding); on anything smaller it would cover the content.
+		var thin = i.Left - o.Left < W / 2 || i.Top - o.Top < H / 2;
+		if (thin && (r1 - r0 < 2 || c1 - c0 < 2)) { Miss("ThinBorder"); return; }
 		if (c1 <= c0 || r1 <= r0) return;
 		for (var c = c0 + 1; c < c1; c++) { Put(c, r0, '─', color); Put(c, r1, '─', color); }
 		for (var r = r0 + 1; r < r1; r++) { Put(c0, r, '│', color); Put(c1, r, '│', color); }
@@ -208,7 +210,23 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 	public void DrawPath(IGeometry geometry, Color color)
 	{
 		if (geometry is CharGeometry g) PutChar(default, g.Ch, color);
-		else if (geometry.TryGetRoundRect() is { } rr) Fill(rr.Rect, color); else Miss("DrawPath");
+		else if (geometry.TryGetRoundRect() is { } rr) Fill(rr.Rect, color); else FillShape(geometry, color);
+	}
+
+	/// <summary>Any other shape (a Rectangle, an Ellipse, a Path): a cell is filled when its centre is inside the shape.</summary>
+	private void FillShape(IGeometry geometry, Color color)
+	{
+		if (color.A < 8 || geometry.IsEmpty || !Matrix4x4.Invert(_m, out var inverse)) return;
+		var d = Dev(geometry.Bounds);
+		for (var r = Math.Max(0, (int)Math.Floor(d.Top / H)); r < Math.Min(CellGrid.Rows, (int)Math.Ceiling(d.Bottom / H)); r++)
+			for (var c = Math.Max(0, (int)Math.Floor(d.Left / W)); c < Math.Min(CellGrid.Cols, (int)Math.Ceiling(d.Right / W)); c++)
+			{
+				var local = Vector3.Transform(new Vector3(c * W + W / 2, r * H + H / 2, 0), inverse);
+				if (!Visible(c, r) || !geometry.FillContains(new Vector2(local.X, local.Y))) continue;
+				ref var cell = ref CellGrid.At(c, r);
+				cell.Bg = Over(color, cell.Bg);
+				if (color.A > 200) cell.Ch = ' '; else cell.Fg = Over(color, cell.Fg);
+			}
 	}
 
 	public void StrokePath(IGeometry geometry, Color color, float strokeWidth, StrokeJoin join = StrokeJoin.Miter) => Miss("StrokePath");
