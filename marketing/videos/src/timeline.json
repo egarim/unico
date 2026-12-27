@@ -1,0 +1,76 @@
+{
+ "takes": {
+  "agent": {
+   "film": 23
+  },
+  "code": {
+   "film": 12.566667
+  },
+  "gallery": {
+   "film": 9.966667
+  },
+  "paint": {
+   "film": 15.266667
+  },
+  "places": {
+   "film": 41.566667
+  },
+  "ssh": {
+   "film": 33.133333
+  }
+ },
+ "narration": {
+  "m1": {
+   "text": "Terminal apps are back. Coding agents live there now. So over the holidays, we asked a question. What if an Uno Platform app could run there too?",
+   "len": 8.649458
+  },
+  "m2": {
+   "text": "This is Unico: a console head for Uno Platform. One line in your host builder. UseConsole. Same app, same controls, same code. Drawn with characters instead of pixels.",
+   "len": 11.71275
+  },
+  "m3": {
+   "text": "These are stock WinUI controls. A button, a check box, a slider, a text box. In a terminal. They work with the keyboard, and with the mouse.",
+   "len": 9.379125
+  },
+  "m4": {
+   "text": "It started with apps like this one. An interface for a coding agent, in the place where agents already work.",
+   "len": 6.092083
+  },
+  "m5": {
+   "text": "And it grew. This is a code editor: a file tree, tabs, and syntax colours. About three hundred lines of ordinary WinUI code.",
+   "len": 8.437125
+  },
+  "m6": {
+   "text": "Now the part we like most. This Linux server has no screen, and no display. Log in with SSH. Start the app. And there it is. Click a file. Scroll. Type. You can SSH into your Uno app.",
+   "len": 12.68475
+  },
+  "m7": {
+   "text": "How does it work? Uno already separates what to draw from how to draw it. Unico is one more way to draw. Text becomes characters. A fill becomes a background colour. A border becomes box lines. And a picture becomes half blocks.",
+   "len": 14.230625
+  },
+  "m8": {
+   "text": "Years ago, Miguel de Icaza showed with gui.cs that .NET belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.",
+   "len": 12.786625
+  },
+  "s-ssh": {
+   "text": "This server has no screen. Log in with SSH, start your Uno app, and use it. With the mouse.",
+   "len": 6.174917
+  },
+  "s-code": {
+   "text": "This code editor runs in a terminal. It is an Uno Platform app. Ordinary WinUI code, drawn with characters.",
+   "len": 6.95275
+  },
+  "s-line": {
+   "text": "One line turns an Uno app into a terminal app. UseConsole. The stock controls just work.",
+   "len": 5.783958
+  },
+  "s-agent": {
+   "text": "Coding agents live in the terminal. Now your Uno app can live there too.",
+   "len": 3.852583
+  },
+  "s-paint": {
+   "text": "Every one of these pictures is a WinUI visual tree, painted in a terminal. This is El Salvador, in characters.",
+   "len": 6.858125
+  }
+ }
+}

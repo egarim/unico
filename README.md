@@ -5,6 +5,10 @@ runs on Windows, macOS, Linux, the web and phones, drawn in a terminal with char
 
 ![Unico Agent talking to a model](docs/agent-live.gif)
 
+**You can SSH into your Uno app.** A terminal goes where a window cannot: log in to a Linux server with no screen,
+start the app, and use it with the keyboard and the mouse. Every change is tested that way
+([tools/ssh](tools/ssh/test.sh)).
+
 > Experimental. It works well enough to build a real terminal app, and it leans on Uno internals (see
 > [How it works](#how-it-works)). Expect rough edges.
 
@@ -161,3 +165,5 @@ with trusted publishing (repo variable `NUGET_USER`), so no API key is stored.
 ## License
 
 Apache-2.0. `src/Unico/Host` is derived from Uno Platform; see [NOTICE](NOTICE).
+
+Films, posts and articles about Unico: [docs/press](docs/press/README.md). How the films are made: [marketing](marketing/README.md).

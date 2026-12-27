@@ -43,7 +43,7 @@ sealed class CodeApp(string root) : Application
 	protected override void OnLaunched(LaunchActivatedEventArgs args)
 	{
 		var title = new Grid { Background = Bar, Height = H };
-		title.Children.Add(new TextBlock { Inlines = { new Run { Text = " ◆ UNICO CODE", Foreground = Accent, FontWeight = Microsoft.UI.Text.FontWeights.Bold }, new Run { Text = "   " + root, Foreground = Dim } } });
+		title.Children.Add(new TextBlock { Inlines = { new Run { Text = " ◆ UNICO CODE", Foreground = Accent, FontWeight = Microsoft.UI.Text.FontWeights.Bold }, new Run { Text = "   " + Short(root), Foreground = Dim } } });
 
 		_explorer.Child = _tree;
 		_explorer.PointerWheelChanged += (_, e) => { _treeTop = Math.Max(0, _treeTop - Math.Sign(e.GetCurrentPoint(_explorer).Properties.MouseWheelDelta) * 3); DrawTree(); };
@@ -97,6 +97,9 @@ sealed class CodeApp(string root) : Application
 		DrawTree(); Draw();
 		new Window { Content = _root }.Activate();
 	}
+
+	/// <summary>The folder as people write it: ~/dev/app, not /Users/someone/dev/app.</summary>
+	static string Short(string path) => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 1 } home && path.StartsWith(home) ? "~" + path[home.Length..] : path;
 
 	int Rows => Math.Max(1, (int)(_editor.ActualHeight / H));
 	int Cols => Math.Max(10, (int)(_editor.ActualWidth / W) - Gutter);
