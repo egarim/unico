@@ -92,6 +92,8 @@ public class HeadlessHostBuilder : IPlatformHostBuilder
 	/// </summary>
 	internal HeadlessWindowOptions ResolveWindowOptions(int index, Window window)
 	{
+		Unico.Terminal.Window = window;
+
 		if (_configurator is { } configurator)
 		{
 			return configurator(new HeadlessWindowContext(index, window))

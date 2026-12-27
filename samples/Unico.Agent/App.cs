@@ -156,7 +156,6 @@ public sealed class App : Application
 
 		if (_mode != Mode.Chat) Paint();
 
-		if (Th.IsTerminal) Terminal.SyncSize(_window);
 	}
 
 	private void OnKey(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)

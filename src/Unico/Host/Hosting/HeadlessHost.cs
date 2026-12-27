@@ -86,6 +86,7 @@ public class HeadlessHost : UnoPlatformHost, IApplicationHost, IDisposable
 		ApiExtensibility.Register<DisplayInformation>(typeof(IDisplayInformationExtension), ResolveDisplayInformation);
 
 		Unico.ConsoleKeyboard.Post = a => _eventLoop.Schedule(a);
+		Unico.Terminal.Start();
 		ApiExtensibility.Register<IXamlRootHost>(typeof(Windows.UI.Core.IUnoKeyboardInputSource), o => Unico.ConsoleKeyboard.Instance);
 
 		void Dispatch(System.Action d, NativeDispatcherPriority p)

@@ -26,5 +26,12 @@ if (args.SkipWhile(a => a != "--stills").Skip(1).FirstOrDefault() is { } stills)
 }
 
 if (args.Contains("--window") || args.Contains("--pixels")) Theme.Current = Theme.Graphical;
-if (args.Contains("--window")) UnoPlatformHostBuilder.Create().App(() => new App()).UseMacOS().Build().Run();
-else await UnicoHost.RunAsync(() => new App(), args);
+if (args.Contains("--dump")) { await UnicoHost.RunAsync(() => new App(), args); return; }
+
+// The usual Uno entry point. The first supported host wins, so the console goes first with its condition.
+var host = UnoPlatformHostBuilder.Create()
+	.App(() => new App())
+	.UseConsole(console => console.When(() => !args.Contains("--window")))
+	.UseMacOS()
+	.Build();
+host.Run();

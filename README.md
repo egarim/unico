@@ -10,6 +10,33 @@ runs on Windows, macOS, Linux, the web and phones, drawn in a terminal with char
 
 ## Use it
 
+Unico is an Uno runtime host, added the same way as the others: one line in the host builder.
+
+**In an existing Uno app** (the `unoapp` template, `Platforms/Desktop/Program.cs`), add the package and put
+`UseConsole` first in the chain. The first supported host wins, so give it a condition:
+
+```bash
+dotnet add package Unico --prerelease
+```
+
+```csharp
+var host = UnoPlatformHostBuilder.Create()
+    .App(() => new App())
+    .UseConsole(console => console.When(() => args.Contains("--console")))
+    .UseX11()
+    .UseLinuxFrameBuffer()
+    .UseMacOS()
+    .UseWin32()
+    .Build();
+
+host.Run();
+```
+
+`myapp` opens a window as before; `myapp --console` draws the same XAML pages in the terminal, including over
+SSH on a machine with no display. Unico needs Uno 7.0.65 exactly (Uno.Sdk 7.0.22 resolves to it).
+
+**In a console-only app**, a plain console project is enough:
+
 ```bash
 dotnet new console -n MyApp && cd MyApp
 dotnet add package Unico --prerelease
@@ -18,9 +45,9 @@ dotnet add package Unico --prerelease
 ```csharp
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Unico;
+using Uno.UI.Hosting;
 
-await UnicoHost.RunAsync(() => new App(), args);
+UnoPlatformHostBuilder.Create().App(() => new App()).UseConsole().Build().Run();
 
 class App : Application
 {
@@ -36,10 +63,14 @@ There is no separate Uno reference to add: the Unico package depends on Uno Plat
 runtime) and brings it in, along with the build settings that turn a plain console project into an Uno head.
 `Microsoft.UI.Xaml` in the code above *is* Uno: it is Uno's implementation of the WinUI API.
 
+Stock Fluent controls work but look bare, because their one-pixel borders are thinner than a cell and are
+dropped: a button shows its text without a frame. Frame things with cell-sized borders, as the sample does,
+until there is a console theme.
+
 One character cell is 8×16 layout units, so a one-cell border is `new Thickness(8, 16, 8, 16)`.
 `FontFamily = "Block"` gives two-row block letters for titles.
 
-For tests and recordings, any Unico app also accepts
+For tests and recordings, start the app with `await UnicoHost.RunAsync(() => new App(), args)` instead; it accepts
 `--dump [--size 100x30] [--keys "text\n"] [--seconds 8] [--record dir]`: it runs without a screen, types the
 keys, and prints the final screen as text.
 

@@ -33,23 +33,35 @@ public static class Terminal
 	}
 	private static readonly TextWriter Out = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false), 1 << 16);
 
-	public static void Enter()
+	private static void Enter()
 	{
-		if (Dump) return;
 		Out.Write("\e[?1049h\e[?25l"); Out.Flush();
 		AppDomain.CurrentDomain.ProcessExit += (_, _) => Leave();
 		Console.CancelKeyPress += (_, _) => Leave();
 	}
 
-	public static void Leave() { if (!Dump) { Out.Write("\e[0m\e[?25h\e[?1049l"); Out.Flush(); } }
+	public static void Leave() { if (Active && !Dump) { Out.Write("\e[0m\e[?25h\e[?1049l"); Out.Flush(); } }
 
-	/// <summary>Call from a timer: when the terminal was resized, resizes the window to match.</summary>
-	// ponytail: polled by the app. Move into the host (SIGWINCH) when it owns a window handle of its own.
-	public static void SyncSize(Microsoft.UI.Xaml.Window window)
+	internal static bool Active;   // set by UseConsole: the console really is the host
+	internal static Microsoft.UI.Xaml.Window? Window;
+	private static Timer? _resize;
+
+	/// <summary>Called by the host on its dispatcher thread: take over the screen, start reading keys, follow resizes.</summary>
+	internal static void Start()
 	{
-		if (Dump || Console.WindowWidth <= 0 || (Console.WindowWidth == CellGrid.Cols && Console.WindowHeight == CellGrid.Rows)) return;
-		CellGrid.Resize(Console.WindowWidth, Console.WindowHeight);
-		window.AppWindow.Resize(new Windows.Graphics.SizeInt32(CellGrid.Cols * CellGrid.CellW, CellGrid.Rows * CellGrid.CellH));
+		if (!Active || Dump) return;
+		Enter();
+		new Thread(ConsoleKeyboard.Instance.ReadLoop) { IsBackground = true }.Start();
+		// ponytail: polls the size four times a second; SIGWINCH would be exact but is not portable to Windows.
+		_resize = new Timer(_ =>
+		{
+			if (Console.WindowWidth <= 0 || (Console.WindowWidth == CellGrid.Cols && Console.WindowHeight == CellGrid.Rows)) return;
+			ConsoleKeyboard.Post(() =>
+			{
+				CellGrid.Resize(Console.WindowWidth, Console.WindowHeight);
+				Window?.AppWindow.Resize(new Windows.Graphics.SizeInt32(CellGrid.Cols * CellGrid.CellW, CellGrid.Rows * CellGrid.CellH));
+			});
+		}, null, 250, 250);
 	}
 
 	public static void Present()
@@ -57,6 +69,6 @@ public static class Terminal
 		Frames++;
 		if (RecordDir is not null && (Recorded.Count == 0 || Clock.ElapsedMilliseconds - Recorded[^1].ms >= 66))
 			Recorded.Add((Clock.ElapsedMilliseconds, (Cell[])CellGrid.Cells.Clone()));
-		if (!Dump) CellGrid.Flush(Out);
+		if (Active && !Dump) CellGrid.Flush(Out);
 	}
 }
