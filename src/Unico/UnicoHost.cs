@@ -38,7 +38,7 @@ public static class UnicoHost
 
 		new Thread(() => host.RunAsync().GetAwaiter().GetResult()) { IsBackground = true }.Start();
 		await Task.Delay(2500);
-		if (Arg("--keys") is { } keys) ConsoleKeyboard.Instance.Type(keys.Replace("\\n", "\n"));
+		if (Arg("--keys") is { } keys) ConsoleKeyboard.Instance.Type(keys.Replace("\\n", "\n").Replace("\\t", "\t"));
 		await Task.Delay(int.Parse(Arg("--seconds") ?? "2") * 1000);
 		if (Terminal.PixelsPath is null) Console.Write(CellGrid.DumpText());
 		Terminal.SaveRecording();

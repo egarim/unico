@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A package consumer gets this file automatically; a project reference has to import it. -->
+  <Import Project="../../src/Unico/buildTransitive/Unico.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Unico/Unico.csproj" />
+  </ItemGroup>
+</Project>
