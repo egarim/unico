@@ -12,5 +12,5 @@ docker rm -f unico-ssh >/dev/null 2>&1 || true
 docker run -d --name unico-ssh -p 127.0.0.1:2222:22 -v "$PWD/$work/gallery":/gallery:ro unico-ssh >/dev/null
 trap 'docker rm -f unico-ssh >/dev/null' EXIT
 sleep 3
-python3 tools/ssh/drive.py $work/id /gallery/Unico.Gallery.dll '\x1b[<0;6;5M|\x1b[<0;6;5m|\t\t| ' "Save pressed 1 time" "[x] Remember me" | tee $work/result.txt
+python3 tools/ssh/drive.py $work/id /gallery/Unico.Gallery.dll '\x1b[<0;6;5M|\x1b[<0;6;5m|\t| ' "Save pressed 1 time" "[x] Remember me" | tee $work/result.txt
 ! grep -q "False$" $work/result.txt && grep -q "restored: True" $work/result.txt
