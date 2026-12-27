@@ -35,12 +35,13 @@ public static class Terminal
 
 	private static void Enter()
 	{
-		Out.Write("\e[?1049h\e[?25l"); Out.Flush();
+		// Alternate screen, no cursor, and mouse reports: clicks (1000), drags (1002), in the "SGR" format (1006).
+		Out.Write("\e[?1049h\e[?25l" + (OperatingSystem.IsWindows() ? "" : "\e[?1000h\e[?1002h\e[?1006h")); Out.Flush();
 		AppDomain.CurrentDomain.ProcessExit += (_, _) => Leave();
 		Console.CancelKeyPress += (_, _) => Leave();
 	}
 
-	public static void Leave() { if (Active && !Dump) { Out.Write("\e[0m\e[?25h\e[?1049l"); Out.Flush(); } }
+	public static void Leave() { if (Active && !Dump) { Out.Write("\e[?1006l\e[?1002l\e[?1000l\e[0m\e[?25h\e[?1049l"); Out.Flush(); } }
 
 	internal static bool Active;   // set by UseConsole: the console really is the host
 	internal static Microsoft.UI.Xaml.Window? Window;
