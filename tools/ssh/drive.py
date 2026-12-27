@@ -5,7 +5,7 @@ pid, fd = pty.fork()
 if pid == 0:
     os.execvp("ssh", ["ssh", "-tt", "-i", key, "-p", "2222", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
                       "-o", "LogLevel=ERROR", "demo@127.0.0.1", "dotnet " + app])
-fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 100, 0, 0))
 buf = b""
 def pump(sec):
     global buf
