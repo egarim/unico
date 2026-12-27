@@ -5,8 +5,10 @@ namespace Unico;
 
 public struct Cell
 {
-	public char Ch;
+	public char Ch;   // a character, a glyph id for one outside the 16-bit range (see Glyphs), or '\0' for the right half of a wide one
 	public Color Fg, Bg;
+	public byte Attr; // Bold | Italic | Underline | Strike
+	public const byte Bold = 1, Italic = 2, Underline = 4, Strike = 8;
 }
 
 /// <summary>The terminal as a grid of character cells. One cell = CellW x CellH logical pixels of Uno layout.</summary>
@@ -46,13 +48,19 @@ public static class CellGrid
 		{
 			if (!full && Cells.AsSpan(r * Cols, Cols).SequenceEqual(_shown.AsSpan(r * Cols, Cols), CellComparer.Instance)) continue;
 			sb.Append($"\e[{r + 1};1H");
-			Color? fg = null, bg = null;
+			Color? fg = null, bg = null; byte attr = 0;
 			for (var c = 0; c < Cols; c++)
 			{
 				var cell = Cells[r * Cols + c];
 				if (cell.Bg != bg) { bg = cell.Bg; sb.Append($"\e[48;2;{cell.Bg.R};{cell.Bg.G};{cell.Bg.B}m"); }
 				if (cell.Fg != fg) { fg = cell.Fg; sb.Append($"\e[38;2;{cell.Fg.R};{cell.Fg.G};{cell.Fg.B}m"); }
-				sb.Append(cell.Ch < ' ' ? ' ' : cell.Ch);
+				if (cell.Attr != attr)
+				{
+					attr = cell.Attr;
+					sb.Append("\e[22;23;24;29").Append((attr & Cell.Bold) != 0 ? ";1" : "").Append((attr & Cell.Italic) != 0 ? ";3" : "")
+						.Append((attr & Cell.Underline) != 0 ? ";4" : "").Append((attr & Cell.Strike) != 0 ? ";9" : "").Append('m');
+				}
+				Glyphs.Append(sb, Cells, r * Cols, c);
 			}
 		}
 		if (sb.Length > 0) { sb.Append("\e[0m"); o.Write(sb); o.Flush(); }
@@ -64,7 +72,7 @@ public static class CellGrid
 		var sb = new StringBuilder();
 		for (var r = 0; r < Rows; r++)
 		{
-			for (var c = 0; c < Cols; c++) sb.Append(Cells[r * Cols + c].Ch < ' ' ? ' ' : Cells[r * Cols + c].Ch);
+			for (var c = 0; c < Cols; c++) Glyphs.Append(sb, Cells, r * Cols, c);
 			sb.Append('\n');
 		}
 		return sb.ToString();
@@ -73,7 +81,7 @@ public static class CellGrid
 	private sealed class CellComparer : IEqualityComparer<Cell>
 	{
 		public static readonly CellComparer Instance = new();
-		public bool Equals(Cell a, Cell b) => a.Ch == b.Ch && a.Fg == b.Fg && a.Bg == b.Bg;
+		public bool Equals(Cell a, Cell b) => a.Ch == b.Ch && a.Fg == b.Fg && a.Bg == b.Bg && a.Attr == b.Attr;
 		public int GetHashCode(Cell c) => c.Ch;
 	}
 }

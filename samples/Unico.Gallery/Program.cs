@@ -42,6 +42,18 @@ sealed class Gallery : Application
 		page.Children.Add(new ProgressBar { Value = 50, Maximum = 100, Width = 240, HorizontalAlignment = HorizontalAlignment.Left });
 		page.Children.Add(new ProgressBar { Value = 60, Maximum = 100, Width = 240, HorizontalAlignment = HorizontalAlignment.Left });
 		page.Children.Add(new Slider { Value = 30, Width = 240, HorizontalAlignment = HorizontalAlignment.Left });
+		var styles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+		styles.Children.Add(new TextBlock { Text = "Bold", FontWeight = Microsoft.UI.Text.FontWeights.Bold });
+		styles.Children.Add(new TextBlock { Text = "Italic", FontStyle = Windows.UI.Text.FontStyle.Italic });
+		styles.Children.Add(new TextBlock { Text = "Underline", TextDecorations = Windows.UI.Text.TextDecorations.Underline });
+		styles.Children.Add(new TextBlock { Text = "Strike", TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough });
+		styles.Children.Add(new TextBlock { Text = "Faded", Opacity = 0.4 });
+		styles.Children.Add(new TextBlock { Text = "日本語 한국어 🚀 ok" });
+		page.Children.Add(styles);
+		var sunset = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0) };
+		sunset.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 150, 110, 255), Offset = 0 });
+		sunset.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 232, 125, 62), Offset = 1 });
+		page.Children.Add(new Border { Background = sunset, Width = 320, Height = 16, HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = " a gradient brush", Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) } });
 		page.Children.Add(note);
 		page.Children.Add(status);
 

@@ -20,8 +20,7 @@ public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawi
 	// The neutral recorder ships in Uno.UI.Composition.Drawing; it replays the same verbs into ConsoleSession.
 	public ICommandRecorder CreateRecording() => new CommandListRecorder(this);
 
-	// ponytail: images, gradients, effects and offscreen layers have no cell equivalent yet. Gradients keep their
-	// first colour; the rest are inert handles. Add half-block image rendering when an app needs pictures.
+	// ponytail: effects and offscreen layers have no cell equivalent; they are inert handles.
 	public ITexture RenderOffscreen(int pixelWidth, int pixelHeight, Action<IDrawingSession> render) => new Inert(pixelWidth, pixelHeight);
 	public Task<IImage> SnapshotAsync(ITexture texture) => Task.FromResult<IImage>(new Inert(texture.PixelWidth, texture.PixelHeight));
 	public ITexture CreateTexture(IImage image)
@@ -31,8 +30,29 @@ public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawi
 		return new Inert(image.PixelWidth, image.PixelHeight) { Pixels = px };
 	}
 	public ITexture CreateTexture(int pixelWidth, int pixelHeight, ReadOnlySpan<byte> bgraPremul) => new Inert(pixelWidth, pixelHeight) { Pixels = bgraPremul.ToArray() };
-	public IShader CreateLinearGradientShader(Vector2 start, Vector2 end, Color[] colors, float[] colorPositions, GradientTileMode tileMode, Matrix3x2 localMatrix) => new Inert(colors);
-	public IShader CreateRadialGradientShader(Vector2 center, Vector2 gradientOrigin, float radiusX, float radiusY, Color[] colors, float[] colorPositions, GradientTileMode tileMode, Matrix3x2 localMatrix) => new Inert(colors);
+	public IShader CreateLinearGradientShader(Vector2 start, Vector2 end, Color[] colors, float[] colorPositions, GradientTileMode tileMode, Matrix3x2 localMatrix)
+		=> Gradient(colors, colorPositions, localMatrix, p => (end - start).LengthSquared() is > 0 and var l ? Vector2.Dot(p - start, end - start) / l : 0);
+	public IShader CreateRadialGradientShader(Vector2 center, Vector2 gradientOrigin, float radiusX, float radiusY, Color[] colors, float[] colorPositions, GradientTileMode tileMode, Matrix3x2 localMatrix)
+		=> Gradient(colors, colorPositions, localMatrix, p => ((p - center) / new Vector2(Math.Max(radiusX, 1e-3f), Math.Max(radiusY, 1e-3f))).Length());
+
+	/// <summary>A gradient is a function from a point to a colour; a cell takes the colour at its centre.</summary>
+	private static Inert Gradient(Color[] colors, float[] positions, Matrix3x2 local, Func<Vector2, float> along)
+	{
+		if (!Matrix3x2.Invert(local, out var inverse)) inverse = Matrix3x2.Identity;
+		return new Inert(colors)
+		{
+			At = colors.Length == 0 ? null : p =>
+			{
+				var t = Math.Clamp(along(Vector2.Transform(p, inverse)), 0, 1);
+				var i = 0;
+				while (i < colors.Length - 2 && t > positions[i + 1]) i++;
+				if (colors.Length == 1 || t <= positions[i]) return colors[i];
+				var k = Math.Clamp((t - positions[i]) / Math.Max(positions[i + 1] - positions[i], 1e-6f), 0, 1);
+				Color a = colors[i], b = colors[i + 1];
+				return Color.FromArgb((byte)(a.A + (b.A - a.A) * k), (byte)(a.R + (b.R - a.R) * k), (byte)(a.G + (b.G - a.G) * k), (byte)(a.B + (b.B - a.B) * k));
+			},
+		};
+	}
 	public IColorFilter CreateTintColorFilter(Color color) => new Inert();
 	public IColorFilter CreateColorMatrixColorFilter(float[] matrix) => new Inert();
 	public IEffectFilter? CreateEffectFilter(EffectNode tree, Rect bounds) => null;
@@ -43,6 +63,7 @@ public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawi
 		public Inert(int w = 0, int h = 0) { PixelWidth = w; PixelHeight = h; }
 		public Inert(Color[] colors) => Color = colors.Length > 0 ? colors[0] : default;
 		public Color Color { get; }
+		public Func<Vector2, Color>? At { get; init; }   // gradients
 		public byte[]? Pixels { get; init; }   // BGRA, premultiplied
 		public int PixelWidth { get; }
 		public int PixelHeight { get; }
@@ -111,10 +132,12 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 		return Color.FromArgb(255, (byte)(top.R * a + under.R * (1 - a)), (byte)(top.G * a + under.G * (1 - a)), (byte)(top.B * a + under.B * (1 - a)));
 	}
 
-	private void Fill(in Rect rect, Color color)
+	private void Fill(in Rect rect, Color color, Func<Vector2, Color>? gradient = null)
 	{
-		if (color.A < 8) return;
+		if (color.A < 8 && gradient is null) return;
 		var d = Dev(rect);
+		var inverse = Matrix4x4.Identity;
+		if (gradient is not null && !Matrix4x4.Invert(_m, out inverse)) gradient = null;
 		if (_hole is { } hole) { Frame(d, hole, color, round: true); return; }
 		if (d.Width < W / 2 && d.Height >= H / 2)
 		{
@@ -125,26 +148,50 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 		}
 		int c0 = (int)Math.Ceiling((d.Left - W / 2) / W), c1 = (int)Math.Ceiling((d.Right - W / 2) / W);
 		int r0 = (int)Math.Ceiling((d.Top - H / 2) / H), r1 = (int)Math.Ceiling((d.Bottom - H / 2) / H);
+		if (d.Height < H / 4 && d.Width >= W)
+		{
+			// A hairline that covers no cell centre is a text decoration (or a separator). Low in the row it becomes
+			// the underline attribute, mid-row strikethrough: both real terminal features, drawn by the terminal.
+			var row = (int)Math.Floor(d.Top / H);
+			var at = (d.Top + d.Height / 2 - row * H) / H;
+			var bit = at >= 0.7 ? Cell.Underline : at is >= 0.35 and < 0.65 ? Cell.Strike : (byte)0;
+			if (bit == 0) { Miss("ThinLine"); return; }
+			for (var c = Math.Max(c0, 0); c < Math.Min(c1, CellGrid.Cols); c++)
+			{
+				if (!Visible(c, row)) continue;
+				ref var cell = ref CellGrid.At(c, row);
+				cell.Attr |= bit;
+				if (cell.Ch == ' ') cell.Fg = Over(color, cell.Bg);
+			}
+			return;
+		}
 		for (var r = Math.Max(r0, 0); r < Math.Min(r1, CellGrid.Rows); r++)
 			for (var c = Math.Max(c0, 0); c < Math.Min(c1, CellGrid.Cols); c++)
 			{
 				if (!Visible(c, r)) continue;
+				if (gradient is not null)
+				{
+					var local = Vector3.Transform(new Vector3(c * W + W / 2, r * H + H / 2, 0), inverse);
+					color = gradient(new Vector2(local.X, local.Y));
+				}
 				ref var cell = ref CellGrid.At(c, r);
 				cell.Bg = Over(color, cell.Bg);
-				if (color.A > 200) cell.Ch = ' '; else cell.Fg = Over(color, cell.Fg);
+				if (color.A > 200) { cell.Ch = ' '; cell.Attr = 0; } else cell.Fg = Over(color, cell.Fg);
 			}
 	}
 
-	private void Put(int col, int row, char ch, Color fg)
+	private void Put(int col, int row, char ch, Color fg, byte attr = 0)
 	{
-		if (!Visible(col, row) || ch is (>= '\u200B' and <= '\u200F') or '\uFEFF') return;   // zero-width: takes no cell
+		if (!Visible(col, row)) return;
 		ref var cell = ref CellGrid.At(col, row);
 		cell.Ch = ch; cell.Fg = Over(fg, cell.Bg);
+		cell.Attr = (byte)(attr | cell.Attr & (Cell.Underline | Cell.Strike));   // a decoration may have been drawn first
+		if (Glyphs.Width(ch) == 2 && Visible(col + 1, row)) CellGrid.At(col + 1, row) = cell with { Ch = '\0' };
 	}
 
 	public void Clear(Color color) => CellGrid.Clear(color);
 	public void DrawRect(in Rect rect, Color color) => Fill(rect, color);
-	public void DrawRect(in Rect rect, IShader shader) => Fill(rect, (shader as ConsoleBackend.Inert)?.Color ?? default);
+	public void DrawRect(in Rect rect, IShader shader) => Fill(rect, (shader as ConsoleBackend.Inert)?.Color ?? default, (shader as ConsoleBackend.Inert)?.At);
 	public void DrawRoundedRect(in RoundRectangle roundRect, Color color) => Fill(roundRect.Rect, color);
 
 	/// <summary>A border at least half a cell thick becomes a box-drawing frame on the outer ring of cells.</summary>
@@ -169,11 +216,11 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 		Put(c0, r1, round ? '╰' : '└', color); Put(c1, r1, round ? '╯' : '┘', color);
 	}
 
-	private void PutChar(Vector2 baselineOrigin, char ch, Color color)
+	private void PutChar(Vector2 baselineOrigin, char ch, Color color, byte attr = 0)
 	{
 		var p = Dev(baselineOrigin.X, baselineOrigin.Y);
 		// The baseline sits 12px below the cell top; +-6px of tolerance absorbs sub-cell layout offsets.
-		Put((int)Math.Floor((p.X + W / 2) / W), (int)Math.Floor((p.Y - 6) / H), ch, color);
+		Put((int)Math.Floor((p.X + W / 2) / W), (int)Math.Floor((p.Y - 6) / H), ch, color, attr);
 	}
 
 	public void DrawGlyphRun(IFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<Vector2> positions, float baselineY, Color color)
@@ -185,7 +232,7 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 
 	public void DrawPath(IGeometry geometry, Color color, Vector2 offset)
 	{
-		if (geometry is CharGeometry g) { if (color.A >= 8) PutChar(offset, g.Ch, color); }
+		if (geometry is CharGeometry g) { if (color.A >= 8) PutChar(offset, g.Ch, color, g.Attr); }
 		else { Save(); Translate(offset.X, offset.Y); DrawPath(geometry, color); Restore(); }
 	}
 
@@ -209,7 +256,7 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 
 	public void DrawPath(IGeometry geometry, Color color)
 	{
-		if (geometry is CharGeometry g) PutChar(default, g.Ch, color);
+		if (geometry is CharGeometry g) PutChar(default, g.Ch, color, g.Attr);
 		else if (geometry.TryGetRoundRect() is { } rr) Fill(rr.Rect, color); else FillShape(geometry, color);
 	}
 

@@ -53,7 +53,7 @@ jobs:
         timeout-minutes: 3
         run: |
           dotnet build samples/Unico.Gallery -c Release -p:Version=$VERSION
-          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x32 --keys '\t \t ' --seconds 3 | tee gallery.txt
+          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x38 --keys '\t \t ' --seconds 3 | tee gallery.txt
           grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
 
@@ -89,7 +89,7 @@ jobs:
         env:
           UNICO_TRACE: 1
         run: |
-          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x32 --keys '\t \t ' --seconds 3 | tee gallery.txt
+          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x38 --keys '\t \t ' --seconds 3 | tee gallery.txt
           grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
 

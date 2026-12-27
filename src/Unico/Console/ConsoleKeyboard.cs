@@ -5,8 +5,7 @@ using Windows.UI.Core;
 namespace Unico;
 
 /// <summary>Feeds terminal key presses into Uno as KeyDown/KeyUp, the same seam the framebuffer host uses.</summary>
-// ponytail: Console.ReadKey only. No mouse, no paste, no Alt/Ctrl chords beyond what ReadKey reports;
-// switch to raw-mode escape parsing (SGR mouse, bracketed paste) when the app needs them.
+// ponytail: Console.ReadKey only, so only the chords ReadKey reports. Pasted text arrives as fast typing.
 internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 {
 	public static readonly ConsoleKeyboard Instance = new();
@@ -30,7 +29,33 @@ internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 
 	public void ReadLoop()
 	{
-		while (true) Send(Console.ReadKey(intercept: true));
+		while (true)
+		{
+			var k = Console.ReadKey(intercept: true);
+			// A mouse report is ESC [ < button ; column ; row M (or m). ReadKey hands it over as ordinary keys:
+			// Escape then '[', or the two together as Alt+'['.
+			var alt = k.KeyChar == '[' && k.Modifiers.HasFlag(ConsoleModifiers.Alt);
+			if (!alt && !(k.Key == ConsoleKey.Escape && Pending())) { Send(k); continue; }
+			var seen = new List<ConsoleKeyInfo> { k };
+			var text = "";
+			while (Pending() && seen.Count < 20)
+			{
+				seen.Add(k = Console.ReadKey(intercept: true));
+				text += k.KeyChar;
+				if (!(alt ? "<" : "[<").StartsWith(text[..Math.Min(text.Length, alt ? 1 : 2)]) || k.KeyChar is 'M' or 'm') break;
+			}
+			var parts = text.TrimStart('[').TrimStart('<').TrimEnd('M', 'm').Split(';');
+			if (text.Contains('<') && text[^1] is 'M' or 'm' && parts.Length == 3 && int.TryParse(parts[0], out var code) && int.TryParse(parts[1], out var x) && int.TryParse(parts[2], out var y))
+				ConsoleMouse.Instance.Send(code, x - 1, y - 1, release: text[^1] == 'm');
+			else foreach (var key in seen) Send(key);
+		}
+	}
+
+	// The rest of an escape sequence arrives with its first byte; a lone Escape key does not.
+	private static bool Pending()
+	{
+		for (var i = 0; i < 10 && !Console.KeyAvailable; i++) Thread.Sleep(2);
+		return Console.KeyAvailable;
 	}
 
 	/// <summary>Scripted typing for the --dump check.</summary>
