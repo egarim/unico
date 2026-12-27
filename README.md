@@ -32,6 +32,10 @@ class App : Application
 }
 ```
 
+There is no separate Uno reference to add: the Unico package depends on Uno Platform (`Uno.WinUI` and its
+runtime) and brings it in, along with the build settings that turn a plain console project into an Uno head.
+`Microsoft.UI.Xaml` in the code above *is* Uno: it is Uno's implementation of the WinUI API.
+
 One character cell is 8×16 layout units, so a one-cell border is `new Thickness(8, 16, 8, 16)`.
 `FontFamily = "Block"` gives two-row block letters for titles.
 
