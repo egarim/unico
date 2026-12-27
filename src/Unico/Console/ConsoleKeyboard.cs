@@ -13,7 +13,7 @@ internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 
 	public event TypedEventHandler<object, KeyEventArgs>? KeyDown;
 	public event TypedEventHandler<object, KeyEventArgs>? KeyUp;
-	event TypedEventHandler<object, CharacterReceivedEventArgs>? IUnoKeyboardInputSource.CharacterReceived { add { } remove { } }
+	public event TypedEventHandler<object, CharacterReceivedEventArgs>? CharacterReceived;
 
 	public void Send(ConsoleKeyInfo k)
 	{
@@ -24,7 +24,14 @@ internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 			| (k.Modifiers.HasFlag(ConsoleModifiers.Alt) ? VirtualKeyModifiers.Menu : 0);
 		char? ch = k.KeyChar >= ' ' && k.KeyChar != 127 ? k.KeyChar : null;
 		KeyEventArgs Args() => new("keyboard", vk, mods, new CorePhysicalKeyStatus { ScanCode = (uint)k.Key, RepeatCount = 1 }, ch);
-		Post(() => { KeyDown?.Invoke(this, Args()); KeyUp?.Invoke(this, Args()); });
+		// Uno raises CharacterReceived itself for a key that carries a printable character. As on Windows, control
+		// characters arrive that way too (Ctrl+S is 0x13); those are raised here.
+		Post(() =>
+		{
+			KeyDown?.Invoke(this, Args());
+			if (ch is null && k.KeyChar != 0) CharacterReceived?.Invoke(this, new CharacterReceivedEventArgs(k.KeyChar, new CorePhysicalKeyStatus { ScanCode = (uint)k.Key, RepeatCount = 1 }));
+			KeyUp?.Invoke(this, Args());
+		});
 	}
 
 	public void ReadLoop()
@@ -58,13 +65,29 @@ internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 		return Console.KeyAvailable;
 	}
 
-	/// <summary>Scripted typing for the --dump check.</summary>
+	/// <summary>
+	/// Scripted input for the --dump check and for recordings. Plain text is typed; in braces:
+	/// {click:col,row} {wheel:col,row,lines} {wait:ms} and a key by its ConsoleKey name, such as {DownArrow} or {ctrl+S}.
+	/// </summary>
 	public void Type(string text)
 	{
-		foreach (var c in text)
+		for (var i = 0; i < text.Length; i++)
 		{
-			var key = c switch { '\n' => ConsoleKey.Enter, '\t' => ConsoleKey.Tab, ' ' => ConsoleKey.Spacebar, _ when char.IsLetter(c) => (ConsoleKey)char.ToUpperInvariant(c), _ => (ConsoleKey)0 };
-			Send(new ConsoleKeyInfo(c == '\n' ? '\r' : c, key, char.IsUpper(c), false, false));
+			var c = text[i];
+			if (c == '{' && text.IndexOf('}', i) is > 0 and var end)
+			{
+				var word = text[(i + 1)..end]; i = end;
+				var n = word[(word.IndexOf(':') + 1)..].Split(',').Select(p => int.TryParse(p, out var v) ? v : 0).ToArray();
+				if (word.StartsWith("wait:")) Thread.Sleep(n[0]);
+				else if (word.StartsWith("click:")) { ConsoleMouse.Instance.Send(0, n[0], n[1], false); Thread.Sleep(60); ConsoleMouse.Instance.Send(0, n[0], n[1], true); }
+				else if (word.StartsWith("wheel:")) for (var k = 0; k < Math.Abs(n[2]); k++) ConsoleMouse.Instance.Send(n[2] < 0 ? 64 : 65, n[0], n[1], false);
+				else if (word.StartsWith("ctrl+") && Enum.TryParse<ConsoleKey>(word[5..], true, out var ck)) Send(new ConsoleKeyInfo((char)(ck - ConsoleKey.A + 1), ck, false, false, true));
+				else if (Enum.TryParse<ConsoleKey>(word, true, out var key)) Send(new ConsoleKeyInfo(key switch { ConsoleKey.Enter => '\r', ConsoleKey.Backspace => '\b', ConsoleKey.Tab => '\t', ConsoleKey.Escape => '\e', _ => '\0' }, key, false, false, false));
+				Thread.Sleep(30);
+				continue;
+			}
+			var plain = c switch { '\n' => ConsoleKey.Enter, '\t' => ConsoleKey.Tab, ' ' => ConsoleKey.Spacebar, _ when char.IsAsciiLetterOrDigit(c) => (ConsoleKey)char.ToUpperInvariant(c), _ => (ConsoleKey)0 };
+			Send(new ConsoleKeyInfo(c == '\n' ? '\r' : c, plain, char.IsUpper(c), false, false));
 			Thread.Sleep(30);
 		}
 	}

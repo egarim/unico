@@ -57,6 +57,13 @@ jobs:
           grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
 
+      - name: The editor opens files with the mouse and takes typing
+        timeout-minutes: 3
+        run: |
+          dotnet build samples/Unico.Code -c Release -p:Version=$VERSION
+          dotnet samples/Unico.Code/bin/Release/net10.0/Unico.Code.dll --dir samples/Unico.Gallery --dump --size 100x20 --keys '{click:4,3}{wait:300}{click:40,2}zz' --seconds 3 | tee code.txt
+          grep -q "Program.cs ●" code.txt
+
       - name: The app runs over SSH on a machine with no display
         timeout-minutes: 5
         run: tools/ssh/test.sh
