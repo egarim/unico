@@ -5,6 +5,12 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # Actions tab, "Run workflow": give a version to publish it; leave it empty for a build only.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish to NuGet, for example 0.1.0-preview.1
+        required: false
 
 permissions:
   contents: read
@@ -19,10 +25,13 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # A tag v1.2.3 builds package 1.2.3; anything else gets a throwaway CI version.
+      # A tag v1.2.3 or a manual run with a version builds that package; anything else gets a throwaway CI version.
       - name: Pick the version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          if [[ -n "$INPUT_VERSION" ]]; then echo "VERSION=$INPUT_VERSION" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
           else echo "VERSION=0.0.0-ci.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"; fi
 
       - name: Build
@@ -49,9 +58,11 @@ jobs:
           path: artifacts/*.nupkg
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # lets NuGet verify this run came from this repository
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -60,7 +71,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # Trusted publishing: no stored key. nuget.org swaps this run's GitHub identity for a key that lasts
+      # an hour. Needs a trusted publishing policy on nuget.org and the repo variable NUGET_USER.
+      - name: Sign in to NuGet
+        id: login
+        if: vars.NUGET_USER != ''
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
       - name: Push to NuGet
         run: dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          # The stored secret is only the fallback for when trusted publishing is not set up.
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}

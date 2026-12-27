@@ -130,7 +130,8 @@ dotnet build samples/Unico.Agent
 dotnet pack src/Unico -c Release -o artifacts
 ```
 
-Pushing a tag `v1.2.3` publishes `Unico 1.2.3` to NuGet (see `.github/workflows/ci.yml`).
+To publish, run the `ci` workflow from the Actions tab with a version, or push a tag `v1.2.3`. It signs in to NuGet
+with trusted publishing (repo variable `NUGET_USER`), so no API key is stored.
 
 ## License
 
