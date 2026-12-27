@@ -63,6 +63,19 @@ There is no separate Uno reference to add: the Unico package depends on Uno Plat
 runtime) and brings it in, along with the build settings that turn a plain console project into an Uno head.
 `Microsoft.UI.Xaml` in the code above *is* Uno: it is Uno's implementation of the WinUI API.
 
+### A code editor, with the mouse
+
+![Unico Code: a file tree, tabs and a syntax-coloured editor in a terminal](docs/code.gif)
+
+`samples/Unico.Code` is a small code editor: a file tree, tabs, syntax colours, a status bar. Click a folder or a
+file, click in the text to place the caret, scroll with the wheel, type, Ctrl+S to save. It is ordinary WinUI:
+`Grid`, `Border`, `TextBlock` with coloured `Run`s, `PointerPressed`, `PointerWheelChanged`, `KeyDown`,
+`CharacterReceived`.
+
+```bash
+dotnet run --project samples/Unico.Code -- --dir path/to/a/folder
+```
+
 ### Stock controls
 
 The console host adds a small console theme, so the common controls work without any styling: a `Button` is a
