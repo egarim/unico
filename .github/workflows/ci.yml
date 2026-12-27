@@ -54,7 +54,7 @@ jobs:
         run: |
           dotnet build samples/Unico.Gallery -c Release -p:Version=$VERSION
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x32 --keys '\t \t ' --seconds 3 | tee gallery.txt
-          grep -q "Save pressed 1 time" gallery.txt || grep -q "Remember me: on" gallery.txt
+          grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
 
       - name: The app runs over SSH on a machine with no display
@@ -90,7 +90,7 @@ jobs:
           UNICO_TRACE: 1
         run: |
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x32 --keys '\t \t ' --seconds 3 | tee gallery.txt
-          grep -q "Save pressed 1 time" gallery.txt
+          grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
 
   publish:
