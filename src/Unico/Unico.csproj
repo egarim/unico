@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same switches a consumer gets from the package. -->
+  <Import Project="buildTransitive/Unico.props" />
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Unico</RootNamespace>
+    <!-- ponytail: borrows the Headless host's assembly name so Uno's InternalsVisibleTo grants apply. It also
+         means Unico cannot be referenced together with Uno.WinUI.Runtime.Headless, and it is pinned to one
+         exact Uno version. The real fix is upstream: a console host inside Uno, or public host interfaces. -->
+    <AssemblyName>Uno.UI.Runtime.Headless</AssemblyName>
+
+    <PackageId>Unico</PackageId>
+    <Authors>Jose Ojeda</Authors>
+    <Description>Unico: a console head for Uno Platform. Runs a WinUI/XAML app in the terminal by rendering Uno's visual tree to character cells with 24-bit colour. Experimental.</Description>
+    <PackageTags>uno;uno-platform;winui;xaml;console;terminal;tui</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/egarim/unico</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/egarim/unico</PackageProjectUrl>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Exact versions: the host is compiled against this build's internals. -->
+    <PackageReference Include="Uno.WinUI" Version="[$(UnoVersion)]" PrivateAssets="none" />
+    <PackageReference Include="Uno.WinUI.Runtime" Version="[$(UnoVersion)]" PrivateAssets="none" />
+    <PackageReference Include="Uno.icu-macos" Version="77.4.1" />
+    <PackageReference Include="Uno.icu-win" Version="77.4.1" />
+    <None Include="../../README.md;../../NOTICE" Pack="true" PackagePath="/" />
+    <None Include="buildTransitive/Unico.props" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+  <!-- Uno swaps in its runtime assemblies only for running; a host must also COMPILE against them,
+       because the reference facades in lib/ omit the host-side internals (dispatcher hooks and so on). -->
+  <Target Name="_CompileAgainstUnoRuntime" AfterTargets="ResolveLockFileReferences">
+    <ItemGroup>
+      <_UnoFacade Include="@(Reference)" Condition="'%(Reference.NuGetPackageId)'=='Uno.WinRT' or '%(Reference.NuGetPackageId)'=='Uno.Foundation'" />
+      <Reference Remove="@(_UnoFacade)" />
+      <Reference Include="$(NuGetPackageRoot)/uno.winrt/$(UnoVersion)/uno-runtime/$(TargetFramework)/generic/*.dll;$(NuGetPackageRoot)/uno.foundation/$(UnoVersion)/uno-runtime/$(TargetFramework)/generic/*.dll" Private="false" />
+    </ItemGroup>
+  </Target>
+</Project>

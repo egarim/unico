@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # A tag v1.2.3 builds package 1.2.3; anything else gets a throwaway CI version.
+      - name: Pick the version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else echo "VERSION=0.0.0-ci.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"; fi
+
+      - name: Build
+        run: dotnet build samples/Unico.Agent -c Release -p:Version=$VERSION
+
+      - name: Agent tools stay inside the project
+        run: dotnet samples/Unico.Agent/bin/Release/net10.0/Unico.Agent.dll --check
+
+      - name: The app renders and takes keys
+        timeout-minutes: 3
+        run: |
+          dotnet samples/Unico.Agent/bin/Release/net10.0/Unico.Agent.dll --dump --size 90x24 --keys 'hi\n' --seconds 4 | tee screen.txt
+          grep -q "rendered as terminal cells" screen.txt
+          grep -q 'asked for: "hi"' screen.txt
+
+      - name: Pack
+        run: dotnet pack src/Unico -c Release -o artifacts -p:Version=$VERSION
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: artifacts/*.nupkg
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nuget
+          path: artifacts
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Push to NuGet
+        run: dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}

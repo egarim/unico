@@ -1,0 +1,252 @@
+using System.Numerics;
+using Uno.UI.Composition.Drawing;
+using Windows.Foundation;
+using Windows.UI;
+
+namespace Unico;
+
+/// <summary>A Uno drawing backend that paints into <see cref="CellGrid"/> instead of pixels.</summary>
+public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawingFactory<ISoftwareRenderTarget>
+{
+	public IReadOnlyList<GraphicsContextKind> PreferredContexts { get; } = [GraphicsContextKind.Software];
+	public IDrawingFactory CreateGraphics(IGraphicsContext context) => this;
+
+	public IPresentSession BeginPresent(ISoftwareRenderTarget target, ReadOnlySpan<Rect> damage)
+	{
+		CellGrid.Clear(CellGrid.DefaultBg);
+		return new ConsoleSession(this);
+	}
+
+	// The neutral recorder ships in Uno.UI.Composition.Drawing; it replays the same verbs into ConsoleSession.
+	public ICommandRecorder CreateRecording() => new CommandListRecorder(this);
+
+	// ponytail: images, gradients, effects and offscreen layers have no cell equivalent yet. Gradients keep their
+	// first colour; the rest are inert handles. Add half-block image rendering when an app needs pictures.
+	public ITexture RenderOffscreen(int pixelWidth, int pixelHeight, Action<IDrawingSession> render) => new Inert(pixelWidth, pixelHeight);
+	public Task<IImage> SnapshotAsync(ITexture texture) => Task.FromResult<IImage>(new Inert(texture.PixelWidth, texture.PixelHeight));
+	public ITexture CreateTexture(IImage image)
+	{
+		var px = new byte[image.PixelWidth * image.PixelHeight * 4];
+		image.CopyPixels(px);
+		return new Inert(image.PixelWidth, image.PixelHeight) { Pixels = px };
+	}
+	public ITexture CreateTexture(int pixelWidth, int pixelHeight, ReadOnlySpan<byte> bgraPremul) => new Inert(pixelWidth, pixelHeight) { Pixels = bgraPremul.ToArray() };
+	public IShader CreateLinearGradientShader(Vector2 start, Vector2 end, Color[] colors, float[] colorPositions, GradientTileMode tileMode, Matrix3x2 localMatrix) => new Inert(colors);
+	public IShader CreateRadialGradientShader(Vector2 center, Vector2 gradientOrigin, float radiusX, float radiusY, Color[] colors, float[] colorPositions, GradientTileMode tileMode, Matrix3x2 localMatrix) => new Inert(colors);
+	public IColorFilter CreateTintColorFilter(Color color) => new Inert();
+	public IColorFilter CreateColorMatrixColorFilter(float[] matrix) => new Inert();
+	public IEffectFilter? CreateEffectFilter(EffectNode tree, Rect bounds) => null;
+	public IEffectFilter CreateDropShadowFilter(float dx, float dy, float sigmaX, float sigmaY, Color color) => new Inert();
+
+	internal sealed class Inert : DrawingResource, ITexture, IImage, IShader, IColorFilter, IEffectFilter
+	{
+		public Inert(int w = 0, int h = 0) { PixelWidth = w; PixelHeight = h; }
+		public Inert(Color[] colors) => Color = colors.Length > 0 ? colors[0] : default;
+		public Color Color { get; }
+		public byte[]? Pixels { get; init; }   // BGRA, premultiplied
+		public int PixelWidth { get; }
+		public int PixelHeight { get; }
+		public void CopyPixels(Span<byte> destination) => destination.Clear();
+		protected override void Free() { }
+	}
+}
+
+internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
+{
+	private const float W = CellGrid.CellW, H = CellGrid.CellH;
+	private static readonly Rect NoClip = new(-1e6, -1e6, 2e6, 2e6);
+	private readonly Stack<(Matrix4x4, Rect, Rect?)> _stack = new();
+	private Rect? _hole;   // a Difference clip: Uno draws some borders as "fill the outer shape minus the inner one"
+	private Matrix4x4 _m = Matrix4x4.Identity;
+	private Rect _clip = NoClip;
+
+	public static readonly Dictionary<string, int> Unhandled = new();
+	private static void Miss(string verb) => Unhandled[verb] = Unhandled.GetValueOrDefault(verb) + 1;
+
+	public Matrix4x4 TotalMatrix => _m;
+	public object? NativeSurface => null;
+	public IDrawingFactory Factory => factory;
+
+	public void SetMatrix(in Matrix4x4 matrix) => _m = matrix;
+	public void Concat(in Matrix4x4 matrix) => _m = matrix * _m;
+	public void Translate(float dx, float dy) => _m = Matrix4x4.CreateTranslation(dx, dy, 0) * _m;
+	public void Scale(float sx, float sy) => _m = Matrix4x4.CreateScale(sx, sy, 1) * _m;
+	public int Save() { _stack.Push((_m, _clip, _hole)); return _stack.Count; }
+	public int SaveCount => _stack.Count + 1;
+	public void Restore() { if (_stack.Count > 0) (_m, _clip, _hole) = _stack.Pop(); }
+	public void RestoreToCount(int count) { while (_stack.Count >= count && _stack.Count > 0) Restore(); }
+	public void SaveLayer() => Save();
+	public void SaveLayer(IColorFilter colorFilter) => Save();
+	public void SaveLayerMask() => Save();
+	public void SaveLayer(IEffectFilter filter) => Save();
+
+	private Vector2 Dev(double x, double y) { var v = Vector3.Transform(new Vector3((float)x, (float)y, 0), _m); return new(v.X, v.Y); }
+	private Rect Dev(in Rect r)
+	{
+		var a = Dev(r.Left, r.Top); var b = Dev(r.Right, r.Bottom);
+		return new Rect(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y));
+	}
+
+	// ponytail: clips are axis-aligned rectangles and only intersect; rounded/path clips use their bounds.
+	public void ClipRect(in Rect rect, ClipOperation operation = ClipOperation.Intersect)
+	{
+		if (operation != ClipOperation.Intersect) { _hole = Dev(rect); return; }
+		var d = Dev(rect); d.Intersect(_clip); _clip = d;
+	}
+	public void ClipRoundRect(in RoundRectangle roundRect, ClipOperation operation = ClipOperation.Intersect) => ClipRect(roundRect.Rect, operation);
+	public void ClipPath(IGeometry geometry, ClipOperation operation = ClipOperation.Intersect)
+	{
+		if (geometry.TryGetRoundRect() is { } rr) ClipRect(rr.Rect, operation); else Miss("ClipPath");
+	}
+
+	/// <summary>A cell belongs to a rectangle when its centre is inside it.</summary>
+	private bool Visible(int col, int row)
+		=> col >= 0 && row >= 0 && col < CellGrid.Cols && row < CellGrid.Rows && !_clip.IsEmpty
+			&& _clip.Contains(new Point(col * W + W / 2, row * H + H / 2));
+
+	private static Color Over(Color top, Color under)
+	{
+		if (top.A == 255) return top;
+		var a = top.A / 255f;
+		return Color.FromArgb(255, (byte)(top.R * a + under.R * (1 - a)), (byte)(top.G * a + under.G * (1 - a)), (byte)(top.B * a + under.B * (1 - a)));
+	}
+
+	private void Fill(in Rect rect, Color color)
+	{
+		if (color.A < 8) return;
+		var d = Dev(rect);
+		if (_hole is { } hole) { Frame(d, hole, color, round: true); return; }
+		if (d.Width < W / 2 && d.Height >= H / 2)
+		{
+			// A thin, tall bar is a text caret: show it as a block cursor on the cell it sits before.
+			int cc = (int)Math.Floor((d.Left + 1) / W), cr = (int)Math.Floor((d.Top + d.Height / 2) / H);
+			if (Visible(cc, cr)) { ref var k = ref CellGrid.At(cc, cr); k.Bg = Over(color, k.Bg); k.Fg = CellGrid.DefaultBg; }
+			return;
+		}
+		int c0 = (int)Math.Ceiling((d.Left - W / 2) / W), c1 = (int)Math.Ceiling((d.Right - W / 2) / W);
+		int r0 = (int)Math.Ceiling((d.Top - H / 2) / H), r1 = (int)Math.Ceiling((d.Bottom - H / 2) / H);
+		for (var r = Math.Max(r0, 0); r < Math.Min(r1, CellGrid.Rows); r++)
+			for (var c = Math.Max(c0, 0); c < Math.Min(c1, CellGrid.Cols); c++)
+			{
+				if (!Visible(c, r)) continue;
+				ref var cell = ref CellGrid.At(c, r);
+				cell.Bg = Over(color, cell.Bg);
+				if (color.A > 200) cell.Ch = ' '; else cell.Fg = Over(color, cell.Fg);
+			}
+	}
+
+	private void Put(int col, int row, char ch, Color fg)
+	{
+		if (!Visible(col, row) || ch is (>= '\u200B' and <= '\u200F') or '\uFEFF') return;   // zero-width: takes no cell
+		ref var cell = ref CellGrid.At(col, row);
+		cell.Ch = ch; cell.Fg = Over(fg, cell.Bg);
+	}
+
+	public void Clear(Color color) => CellGrid.Clear(color);
+	public void DrawRect(in Rect rect, Color color) => Fill(rect, color);
+	public void DrawRect(in Rect rect, IShader shader) => Fill(rect, (shader as ConsoleBackend.Inert)?.Color ?? default);
+	public void DrawRoundedRect(in RoundRectangle roundRect, Color color) => Fill(roundRect.Rect, color);
+
+	/// <summary>A border at least half a cell thick becomes a box-drawing frame on the outer ring of cells.</summary>
+	// ponytail: thinner borders (Fluent's 1px lines) are dropped; a console theme should use one-cell borders.
+	public void DrawRoundedRectBorder(in RoundRectangle outer, in RoundRectangle inner, Color color)
+	{
+		Frame(Dev(outer.Rect), Dev(inner.Rect), color, outer.TopLeft.X > 0);
+	}
+
+	private void Frame(Rect o, Rect i, Color color, bool round)
+	{
+		if (color.A < 8) return;
+		if (i.Left - o.Left < W / 2 || i.Top - o.Top < H / 2) { Miss("ThinBorder"); return; }
+		int c0 = (int)Math.Round(o.Left / W), c1 = (int)Math.Round(o.Right / W) - 1;
+		int r0 = (int)Math.Round(o.Top / H), r1 = (int)Math.Round(o.Bottom / H) - 1;
+		if (c1 <= c0 || r1 <= r0) return;
+		for (var c = c0 + 1; c < c1; c++) { Put(c, r0, '─', color); Put(c, r1, '─', color); }
+		for (var r = r0 + 1; r < r1; r++) { Put(c0, r, '│', color); Put(c1, r, '│', color); }
+		Put(c0, r0, round ? '╭' : '┌', color); Put(c1, r0, round ? '╮' : '┐', color);
+		Put(c0, r1, round ? '╰' : '└', color); Put(c1, r1, round ? '╯' : '┘', color);
+	}
+
+	private void PutChar(Vector2 baselineOrigin, char ch, Color color)
+	{
+		var p = Dev(baselineOrigin.X, baselineOrigin.Y);
+		// The baseline sits 12px below the cell top; +-6px of tolerance absorbs sub-cell layout offsets.
+		Put((int)Math.Floor((p.X + W / 2) / W), (int)Math.Floor((p.Y - 6) / H), ch, color);
+	}
+
+	public void DrawGlyphRun(IFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<Vector2> positions, float baselineY, Color color)
+	{
+		if (color.A < 8) return;
+		for (var i = 0; i < glyphs.Length; i++)
+			if (glyphs[i] > ' ') PutChar(new(positions[i].X, baselineY + positions[i].Y), (char)glyphs[i], color);
+	}
+
+	public void DrawPath(IGeometry geometry, Color color, Vector2 offset)
+	{
+		if (geometry is CharGeometry g) { if (color.A >= 8) PutChar(offset, g.Ch, color); }
+		else { Save(); Translate(offset.X, offset.Y); DrawPath(geometry, color); Restore(); }
+	}
+
+	public void DrawPaths(ReadOnlySpan<PathInstance> instances, Color color)
+	{
+		foreach (var i in instances) DrawPath(i.Geometry, color, i.Offset);
+	}
+
+	public void StrokeGlyphRun(IFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<Vector2> positions, float baselineY, Color color, float strokeWidth)
+		=> DrawGlyphRun(font, glyphs, positions, baselineY, color);
+
+	public void DrawLine(Vector2 p0, Vector2 p1, Color color, float strokeWidth)
+	{
+		var a = Dev(p0.X, p0.Y); var b = Dev(p1.X, p1.Y);
+		if (Math.Abs(a.Y - b.Y) < 1)
+			for (var c = (int)Math.Floor(Math.Min(a.X, b.X) / W); c < (int)Math.Ceiling(Math.Max(a.X, b.X) / W); c++) Put(c, (int)Math.Floor(a.Y / H), '─', color);
+		else if (Math.Abs(a.X - b.X) < 1)
+			for (var r = (int)Math.Floor(Math.Min(a.Y, b.Y) / H); r < (int)Math.Ceiling(Math.Max(a.Y, b.Y) / H); r++) Put((int)Math.Floor(a.X / W), r, '│', color);
+		else Miss("DrawLine.Diagonal");
+	}
+
+	public void DrawPath(IGeometry geometry, Color color)
+	{
+		if (geometry is CharGeometry g) PutChar(default, g.Ch, color);
+		else if (geometry.TryGetRoundRect() is { } rr) Fill(rr.Rect, color); else Miss("DrawPath");
+	}
+
+	public void StrokePath(IGeometry geometry, Color color, float strokeWidth, StrokeJoin join = StrokeJoin.Miter) => Miss("StrokePath");
+	public void DrawShadow(IGeometry silhouette, Color color, float sigmaX, float sigmaY, bool additive) { }
+	public void DrawImage(ITexture texture, float x, float y, float opacity = 1f) => Blit(texture, x, y);
+	public void DrawImage(ITexture texture, float x, float y, IColorFilter colorFilter) => Blit(texture, x, y);
+
+	/// <summary>
+	/// Images become half blocks: each cell shows '▀' with the picture's upper sample as foreground and the lower
+	/// one as background, so a cell carries two stacked pixels. Sampling goes through the inverse transform, which
+	/// handles whatever stretch the Image element applied.
+	/// </summary>
+	private void Blit(ITexture texture, float x, float y)
+	{
+		if (texture is not ConsoleBackend.Inert { Pixels: { } px } tex || !Matrix4x4.Invert(_m, out var inv)) { Miss("DrawImage.NoPixels"); return; }
+		var d = Dev(new Rect(x, y, tex.PixelWidth, tex.PixelHeight));
+
+		Color? Sample(float dx, float dy)
+		{
+			var p = Vector3.Transform(new Vector3(dx, dy, 0), inv);
+			int tx = (int)Math.Floor(p.X - x), ty = (int)Math.Floor(p.Y - y);
+			if (tx < 0 || ty < 0 || tx >= tex.PixelWidth || ty >= tex.PixelHeight) return null;
+			var i = (ty * tex.PixelWidth + tx) * 4;
+			return px[i + 3] < 8 ? null : Color.FromArgb(255, px[i + 2], px[i + 1], px[i]);
+		}
+
+		for (var r = Math.Max(0, (int)Math.Floor(d.Top / H)); r < Math.Min(CellGrid.Rows, (int)Math.Ceiling(d.Bottom / H)); r++)
+			for (var c = Math.Max(0, (int)Math.Floor(d.Left / W)); c < Math.Min(CellGrid.Cols, (int)Math.Ceiling(d.Right / W)); c++)
+			{
+				if (!Visible(c, r)) continue;
+				Color? top = Sample(c * W + W / 2, r * H + H / 4), bottom = Sample(c * W + W / 2, r * H + 3 * H / 4);
+				if (top is null && bottom is null) continue;
+				ref var cell = ref CellGrid.At(c, r);
+				cell.Ch = '▀'; cell.Fg = top ?? cell.Bg; cell.Bg = bottom ?? cell.Bg;
+			}
+	}
+	public void DrawImageTiled(ITexture texture, in Rect destination, EdgeExtend extendX, EdgeExtend extendY, float opacity = 1f) => Miss("DrawImageTiled");
+	public void DrawImageNineSlice(ITexture texture, in Rect centerSlice, in Rect destination, bool centerHollow) => Miss("DrawImageNineSlice");
+	public void DrawEffectBackdrop(IEffectFilter filter, float opacity) { }
+	public void Dispose() { }
+}

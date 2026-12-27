@@ -1,0 +1,7 @@
+Unico
+Copyright 2026 Jose Ojeda
+
+The files under src/Unico/Host are derived from the Uno Platform headless runtime host
+(src/Uno.UI.Runtime.Headless, tag 7.0.65), Copyright (c) Uno Platform Inc., licensed under the
+Apache License, Version 2.0. They were modified to enable painting, feed keyboard input and
+present frames to the terminal.

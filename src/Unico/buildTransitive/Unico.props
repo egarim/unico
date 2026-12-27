@@ -1,0 +1,9 @@
+<Project>
+  <!-- What makes a plain Microsoft.NET.Sdk project an Uno head: Uno then loads its runtime assemblies
+       instead of the reference facades. UNOB0029 is the "apps must use Uno.Sdk" check. -->
+  <PropertyGroup>
+    <UnoHasRuntimeHost>true</UnoHasRuntimeHost>
+    <IsUnoHead>true</IsUnoHead>
+    <UnoDisableUNOB0029Validation>true</UnoDisableUNOB0029Validation>
+  </PropertyGroup>
+</Project>
