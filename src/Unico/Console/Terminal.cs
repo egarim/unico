@@ -22,14 +22,19 @@ public static class Terminal
 	private static readonly List<(long ms, Cell[] cells)> Recorded = new();
 	private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
 
-	/// <summary>One text file per frame: "cols rows ms", then "codepoint fg bg" per cell.</summary>
+	private static readonly List<string> Marks = new();
+	/// <summary>While recording, notes where the mouse went: "ms col row press|release|wheel". A film draws the pointer from these.</summary>
+	internal static void Mark(int col, int row, string what) { if (RecordDir is not null) lock (Marks) Marks.Add($"{Clock.ElapsedMilliseconds} {col} {row} {what}"); }
+
+	/// <summary>One text file per frame: "cols rows ms", then "codepoint fg bg" per cell. And marks.txt, the mouse.</summary>
 	public static void SaveRecording()
 	{
 		if (RecordDir is null) return;
 		Directory.CreateDirectory(RecordDir);
+		lock (Marks) File.WriteAllLines(Path.Combine(RecordDir, "marks.txt"), Marks);
 		for (var i = 0; i < Recorded.Count; i++)
 			File.WriteAllText(Path.Combine(RecordDir, $"frame_{i:0000}.txt"), $"{CellGrid.Cols} {CellGrid.Rows} {Recorded[i].ms}\n"
-				+ string.Join("\n", Recorded[i].cells.Select(c => $"{(int)c.Ch} {c.Fg.R << 16 | c.Fg.G << 8 | c.Fg.B} {c.Bg.R << 16 | c.Bg.G << 8 | c.Bg.B}")));
+				+ string.Join("\n", Recorded[i].cells.Select(c => $"{Glyphs.Codepoint(c.Ch)} {c.Fg.R << 16 | c.Fg.G << 8 | c.Fg.B} {c.Bg.R << 16 | c.Bg.G << 8 | c.Bg.B}")));
 	}
 	private static readonly TextWriter Out = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false), 1 << 16);
 

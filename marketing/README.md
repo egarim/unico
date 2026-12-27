@@ -1,0 +1,43 @@
+# How the films are made
+
+Marketing only; nothing here ships with the package. Takes and films are too big for git, so they live in
+`artifacts/`, **on one computer only: back it up**. Everything can be filmed and rendered again with the scripts here.
+
+```bash
+marketing/film/takes.sh                 # all takes into artifacts/takes, or name some: takes.sh code ssh
+cd marketing/videos && npm ci && node music.mjs ../../artifacts/takes
+python3 ../film/voice.py ../../artifacts/takes/narration < narration.lines
+./render.sh                             # all films into artifacts/films, or name some: ./render.sh movie short-ssh
+./render.sh stills movie@300            # one picture of a film, to check a change quickly
+node script.mjs                         # script.md and the YouTube chapters
+```
+
+Needs .NET 10, Python with Pillow, ffmpeg, Node, and Docker for the SSH take.
+
+| Take | What it is |
+| --- | --- |
+| `agent` | `samples/Unico.Agent` in its scripted demo mode: a typed request, tool calls, a diff |
+| `code` | `samples/Unico.Code`: open folders and a file with the mouse, scroll, click, type |
+| `gallery` | `samples/Unico.Gallery`: stock controls, clicked and typed into |
+| `paint`, `places` | the agent sample's paintings: a night sky, and four places in El Salvador |
+| `ssh` | a real SSH session into a Linux container with no display, running the editor there |
+
+- **What is real:** the apps, the Uno pipeline, every frame of terminal output, the SSH session, the server without a
+  display. **What is not:** the person. Keys and mouse come from scripts (`takes.sh`, `ssh_take.py`), and the agent
+  take is the sample's scripted demo, not a model. The films say "scripted demo" where the app does.
+- **How a take becomes a film:** the apps record every frame they present as text (`--record`: characters and
+  colours per cell). `film.py` paints those frames with a terminal font, at their real times. Nothing is sped up.
+- **The SSH take** logs what the terminal really received, byte by byte with its time (`session.log`); `term.py`
+  replays that log into frames. It is a small terminal of our own, enough for a shell prompt and Unico's output.
+- **The mouse pointer** is drawn by `film.py` at the places where clicks were sent (`marks.txt`), because a
+  terminal shows no pointer. It glides to each place during the half second before the click.
+- **The voice:** `voice.py` uses a natural Azure voice when `~/.config/unico/azure-speech.env` exists (the key is
+  read at run time and never shown). Without it, it uses the Mac's own voice, which is fine for timing. Delete
+  `artifacts/takes/narration` and run it again to change the voice. Check that the speech plan allows the use
+  before posting.
+- **The music** is made of sine waves by `music.mjs`. No recording and no sample is used.
+- A new take changes times. The shots (`a`, `b` in seconds) are in `videos/src/Movie.tsx` and `Shorts.tsx`.
+- `takes.sh code` makes a small folder `~/unico-demo` for the editor to open, so the title bar shows a neutral path.
+
+Remotion is free for people and companies of up to three; larger companies need a licence.
+The words to post with each film are in [docs/press](../docs/press/README.md).

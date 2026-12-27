@@ -45,6 +45,7 @@ internal sealed class ConsoleMouse : IUnoCorePointerInputSource
 	/// <param name="col">Zero-based cell.</param>
 	public void Send(int code, int col, int row, bool release)
 	{
+		Terminal.Mark(col, row, code is 64 or 65 ? "wheel" : (code & 32) != 0 ? "move" : release ? "release" : "press");
 		var props = new PointerPointProperties();
 		TypedEventHandler<object, PointerEventArgs>? raise;
 		if (code is 64 or 65)

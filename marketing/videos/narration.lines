@@ -1,0 +1,13 @@
+m1|Terminal apps are back. Coding agents live there now. So over the holidays, we asked a question. What if an Uno Platform app could run there too?
+m2|This is Unico: a console head for Uno Platform. One line in your host builder. Use Console. Same app, same controls, same code. Drawn with characters instead of pixels.
+m3|These are stock WinUI controls. A button, a check box, a slider, a text box. In a terminal. They work with the keyboard, and with the mouse.
+m4|It started with apps like this one. An interface for a coding agent, in the place where agents already work.
+m5|And it grew. This is a code editor: a file tree, tabs, and syntax colours. About three hundred lines of ordinary WinUI code.
+m6|Now the part we like most. This Linux server has no screen, and no display. Log in with S S H. Start the app. And there it is. Click a file. Scroll. Type. You can S S H into your Uno app.
+m7|How does it work? Uno already separates what to draw from how to draw it. Unico is one more way to draw. Text becomes characters. A fill becomes a background colour. A border becomes box lines. And a picture becomes half blocks.
+m8|Years ago, Miguel de Icaza showed with gui dot c s that dot net belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.
+s-ssh|This server has no screen. Log in with S S H, start your Uno app, and use it. With the mouse.
+s-code|This code editor runs in a terminal. It is an Uno Platform app. Ordinary WinUI code, drawn with characters.
+s-line|One line turns an Uno app into a terminal app. Use Console. The stock controls just work.
+s-agent|Coding agents live in the terminal. Now your Uno app can live there too.
+s-paint|Every one of these pictures is a WinUI visual tree, painted in a terminal. This is El Salvador, in characters.
