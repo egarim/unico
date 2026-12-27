@@ -17,6 +17,10 @@ public static class UnicoHost
 		args ??= [];
 		string? Arg(string name) => args.SkipWhile(a => a != name).Skip(1).FirstOrDefault();
 
+		// UNICO_TRACE=1 prints every exception as it is thrown: the first thing to try when the screen stays blank.
+		if (Environment.GetEnvironmentVariable("UNICO_TRACE") is not null)
+			AppDomain.CurrentDomain.FirstChanceException += (_, e) => Console.Error.WriteLine($"[unico] {e.Exception.GetType().Name}: {e.Exception.Message}\n{e.Exception.StackTrace?.Split('\n').FirstOrDefault()}");
+
 		Terminal.Dump = args.Contains("--dump");
 		Terminal.PixelsPath = Arg("--pixels");
 		var pixels = Terminal.PixelsPath is not null;
