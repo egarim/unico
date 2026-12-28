@@ -5,7 +5,7 @@ m4|It started with apps like this one. An interface for a coding agent, in the p
 m5|And it grew. This is a code editor: a file tree, tabs, and syntax colours. About three hundred lines of ordinary WinUI code.
 m6|Now the part we like most. This Linux server has no screen, and no display. Log in with S S H. Start the app. And there it is. Click a file. Scroll. Type. You can S S H into your Uno app.
 m7|How does it work? Uno already separates what to draw from how to draw it. Unico is one more way to draw. Text becomes characters. A fill becomes a background colour. A border becomes box lines. And a picture becomes half blocks.
-m8|Years ago, Miguel de Icaza showed with gui dot c s that dot net belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.
+m8|Years ago, Miguel de Icaza showed with gooey dot C S that dot net belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.
 s-ssh|This server has no screen. Log in with S S H, start your Uno app, and use it. With the mouse.
 s-code|This code editor runs in a terminal. It is an Uno Platform app. Ordinary WinUI code, drawn with characters.
 s-line|One line turns an Uno app into a terminal app. Use Console. The stock controls just work.

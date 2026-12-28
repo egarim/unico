@@ -50,7 +50,7 @@
   },
   "m8": {
    "text": "Years ago, Miguel de Icaza showed with gui.cs that .NET belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.",
-   "len": 11.470667
+   "len": 10.774083
   },
   "s-ssh": {
    "text": "This server has no screen. Log in with SSH, start your Uno app, and use it. With the mouse.",

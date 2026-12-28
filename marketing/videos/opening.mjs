@@ -1,20 +1,23 @@
-// The opening film's music, and the times the picture cuts on: node opening.mjs <folder>
-// Writes <folder>/music-opening.wav and src/opening.json. Every sound is computed here; no recording and no sample is used.
+// The films' music, and the times the opening's picture cuts on: node opening.mjs <folder>
+// Writes <folder>/music-opening.wav (the song), music-under.wav (the same chords, key and tempo, played softly for under a
+// voice) and src/opening.json. Every sound is computed here; no recording and no sample is used.
 // The style: short slices with hard silences between them, a four-on-the-floor drum machine, and a break where every
 // instrument plays the same odd-length figure together.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const R = 44100, BPM = 126, S = 60 / BPM / 4, BAR = 16 * S, BARS = 33;   // S is one sixteenth note
-const N = Math.ceil((BARS * BAR + 1.5) * R), music = new Float64Array(N), drums = new Float64Array(N), duck = new Float64Array(N).fill(1);
+let N, music, drums, duck;
+const fresh = bars => { N = Math.ceil((bars * BAR + 1.5) * R); music = new Float64Array(N); drums = new Float64Array(N); duck = new Float64Array(N).fill(1); };
+fresh(BARS);
 const hz = n => 440 * 2 ** ((n - 69) / 12), TAU = 2 * Math.PI;
 let seed = 7; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const saw = p => 2 * (p - Math.floor(p)) - 1, sq = p => p - Math.floor(p) < 0.5 ? 1 : -1;
 const hits = [], mark = (t, k) => hits.push({ t: +t.toFixed(3), k });
 
 /** One sound: `f(t)` gives the sample at second t; the gate is hard, with a few milliseconds of fade so it does not click. */
-const play = (bus, at, len, v, f) => { const a = Math.round(at * R), n = Math.round(len * R);
-  for (let i = 0; i < n && a + i < N; i++) { const t = i / R; bus[a + i] += f(t) * v * Math.min(1, t / 0.003) * Math.min(1, (len - t) / 0.005); } };
+const play = (bus, at, len, v, f, attack = 0.003, release = 0.005) => { const a = Math.round(at * R), n = Math.round(len * R);
+  for (let i = 0; i < n && a + i < N; i++) { const t = i / R; bus[a + i] += f(t) * v * Math.min(1, t / attack) * Math.min(1, (len - t) / release); } };
 const lowpass = cut => { let y = 0; return (x, c = cut) => (y += (1 - Math.exp(-TAU * c / R)) * (x - y)); };
 const band = (f, q) => { const w = TAU * f / R, al = Math.sin(w) / (2 * q), a0 = 1 + al, b = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
   return x => { const y = b * x - b * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; };
@@ -65,13 +68,22 @@ for (let bar = 28; bar < 32; bar++) { groove(bar, true, bar < 31); stab(at16(bar
 const end = 32 * BAR; kick(end); snare(end); mark(end, 'end');
 stab(end, 1.4, [42, 54, 57, 61, 66, 73], 6000, 0.12); bass(end, 1.2, 30, 0.4);
 
-const out = new Float64Array(N); let max = 0;
-for (let i = 0; i < N; i++) { out[i] = Math.tanh((music[i] * duck[i] + drums[i]) * 1.5); max = Math.max(max, Math.abs(out[i])); }
-const b = Buffer.alloc(44 + N * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + N * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(R, 24); b.writeUInt32LE(R * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(N * 2, 40);
-for (let i = 0; i < N; i++) b.writeInt16LE(Math.round(out[i] / max * 0.9 * 32767), 44 + i * 2);
-writeFileSync(join(process.argv[2], 'music-opening.wav'), b);
+const save = (name, level) => { const out = new Float64Array(N); let max = 0;
+  for (let i = 0; i < N; i++) { out[i] = Math.tanh((music[i] * duck[i] + drums[i]) * 1.5); max = Math.max(max, Math.abs(out[i])); }
+  const b = Buffer.alloc(44 + N * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + N * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(R, 24); b.writeUInt32LE(R * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(N * 2, 40);
+  for (let i = 0; i < N; i++) b.writeInt16LE(Math.round(out[i] / max * level * 32767), 44 + i * 2);
+  writeFileSync(join(process.argv[2], name), b); console.log(name, (N / R).toFixed(1), 's'); };
+save('music-opening.wav', 0.9);
 hits.sort((x, y) => x.t - y.t);
 writeFileSync(new URL('src/opening.json', import.meta.url), JSON.stringify({ bpm: BPM, bar: +BAR.toFixed(4), seconds: +(N / R).toFixed(2), hits }));
 // The picture relies on these: every section starts on a bar line, and the break has its 32 hits.
 console.assert(hits.filter(h => h.k === 'hit').length === 32 && hits.at(-1).k === 'end', 'the break or the ending is not as the film expects');
-console.log('music-opening.wav', (N / R).toFixed(1), 's,', hits.length, 'marks');
+
+// For under a voice: the song's chords held softly and a quiet pulse on each beat. No drums and no slices, so words stay clear.
+// Bar n of this file has the chord of bar n of the song, so a film can go from one to the other on any bar line.
+const LONG = 80;
+fresh(LONG);
+for (let bar = 0; bar < LONG; bar++) { const lp = lowpass(650), c = CHORDS[bar % 4];
+  play(music, at16(bar, 0), BAR + 0.5, 0.07, t => lp(c.reduce((s, n) => s + saw(hz(n) * 1.003 * t) + saw(hz(n) * 0.997 * t + 0.3), 0)), 0.45, 0.5);
+  for (let b = 0; b < 4; b++) play(music, at16(bar, b * 4), S * 2.5, 0.1, t => Math.sin(TAU * hz(ROOTS[bar % 4] + 12) * t) * Math.exp(-t * 6)); }
+save('music-under.wav', 0.6);
