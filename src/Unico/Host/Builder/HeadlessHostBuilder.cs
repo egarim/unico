@@ -94,7 +94,7 @@ public class HeadlessHostBuilder : IPlatformHostBuilder
 	{
 		Unico.Terminal.Window = window;
 		// By now the app has set up its resources (OnLaunched ran), so the console styles land after Fluent's.
-		if (Unico.Terminal.Active) Unico.ConsoleTheme.Apply(Application.Current);
+		if (Unico.Terminal.Active && !Unico.Terminal.Pixels) Unico.ConsoleTheme.Apply(Application.Current);
 
 		if (_configurator is { } configurator)
 		{
