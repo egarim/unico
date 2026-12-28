@@ -11,6 +11,42 @@ namespace Unico;
 /// </summary>
 public sealed class ConsoleFont(byte attr) : IFont
 {
+	// An icon font the app brings along (Font Awesome, Material Icons): its icons are drawn from their real outlines,
+	// in braille dots, two cells wide for each row of height. See Outline.
+	private readonly SkiaSharp.SKFont? _icons;
+	private readonly int _rows = 1;
+	private readonly Dictionary<ushort, IGeometry?> _outlines = new();
+
+	internal ConsoleFont(byte attr, byte[] data, float fontSize) : this(attr)
+	{
+		_rows = fontSize >= 28 ? 2 : 1;
+		try { if (SkiaSharp.SKTypeface.FromData(SkiaSharp.SKData.CreateCopy(data)) is { } face) _icons = new SkiaSharp.SKFont(face, _rows * 16); }
+		catch (Exception e) when (e is DllNotFoundException or TypeInitializationException or EntryPointNotFoundException) { }   // no Skia here: icons stay ▫
+	}
+
+	// ponytail: the glyph id of such an icon is its own code point, in the private-use block that Glyphs also hands
+	// out ids from. They can only meet in a text with thousands of different emoji drawn in an icon font.
+	private bool IsIcon(ReadOnlySpan<char> element)
+		=> _icons is not null && element.Length == 1 && element[0] is >= '\uE000' and <= '\uF8FF' && Glyphs.Id(element) == '▫' && _icons.Typeface.GetGlyph(element[0]) != 0;
+
+	/// <summary>The icon's shape, centred in its box of 2 x 1 (or 4 x 2) cells, relative to the baseline origin.</summary>
+	private IGeometry? Outline(ushort glyph)
+	{
+		if (_icons is null || glyph is < 0xE000 or > 0xF8FF) return null;
+		lock (_outlines)
+		{
+			if (_outlines.TryGetValue(glyph, out var known)) return known;
+			IGeometry? made = null;
+			if (_icons.Typeface.GetGlyph(glyph) is not 0 and var id && _icons.GetGlyphPath(id) is { IsEmpty: false } path)
+			{
+				var b = path.Bounds;
+				path.Transform(SkiaSharp.SKMatrix.CreateTranslation(_rows * CellGrid.CellW - b.MidX, 4 - _rows * 8 - b.MidY));
+				made = new IconGeometry(path, _rows);
+			}
+			return _outlines[glyph] = made;
+		}
+	}
+
 	private static readonly ConsoleFont[] Styles = [new(0), new(Cell.Bold), new(Cell.Italic), new(Cell.Bold | Cell.Italic)];
 	public static readonly ConsoleFont Instance = Styles[0];
 	public static ConsoleFont For(FontWeight weight, FontStyle style) => Styles[(weight.Weight >= 600 ? 1 : 0) | (style != FontStyle.Normal ? 2 : 0)];
@@ -23,7 +59,7 @@ public sealed class ConsoleFont(byte attr) : IFont
 		for (var i = 0; i < text.Length;)
 		{
 			var len = System.Globalization.StringInfo.GetNextTextElementLength(text[i..]);
-			var glyph = Glyphs.Id(text.Slice(i, len));
+			var glyph = IsIcon(text.Slice(i, len)) ? text[i] : Glyphs.Id(text.Slice(i, len));
 			glyphs.Add(glyph); advances.Add(GetGlyphAdvance(glyph)); clusters.Add(i);
 			i += len;
 		}
@@ -36,10 +72,12 @@ public sealed class ConsoleFont(byte attr) : IFont
 	{
 		for (var i = 0; i < glyphs.Length; i++)
 			if (glyphs[i] > ' ')
-				elements.Add(new GlyphOutlineRef(CharGeometry.For((char)glyphs[i], attr), new Vector2(positions[i].X, baselineY + positions[i].Y)));
+				elements.Add(new GlyphOutlineRef(Outline(glyphs[i]) ?? CharGeometry.For((char)glyphs[i], attr), new Vector2(positions[i].X, baselineY + positions[i].Y)));
 	}
 
-	public float Ascent => -12;
+	internal IGeometry? Icon(ushort glyph) => Outline(glyph);
+
+	public float Ascent => 4 - _rows * 16;
 	public float Descent => 4;
 	public float CapHeight => 10;
 	// Uno draws these as hairlines; the drawing session turns a hairline low in a row into the underline attribute.
@@ -49,7 +87,7 @@ public sealed class ConsoleFont(byte attr) : IFont
 	public float? StrikeoutThickness => 1;
 	public ushort GetGlyphIndex(int codepoint) => Glyphs.Id(char.ConvertFromUtf32(codepoint));
 	public bool ContainsGlyph(int codepoint) => true;
-	public float GetGlyphAdvance(ushort glyph) => glyph == ' ' ? CellGrid.CellW : Glyphs.Width((char)glyph) * CellGrid.CellW;
+	public float GetGlyphAdvance(ushort glyph) => glyph == ' ' ? CellGrid.CellW : Outline(glyph) is not null ? _rows * 2 * CellGrid.CellW : Glyphs.Width((char)glyph) * CellGrid.CellW;
 	public string FamilyName => "Console";
 }
 
@@ -179,11 +217,32 @@ public sealed class ConsoleFontProvider : IFontProvider
 	private static IFont Pick(string? family, FontWeight weight, FontStyle style)
 		=> family is not null && family.Contains("Block", StringComparison.OrdinalIgnoreCase) ? BlockFont.Instance : ConsoleFont.For(weight, style);
 
-	public IFont? CreateFont(byte[] data, string? familyNameHint, FontWeight weight, FontStretch stretch, FontStyle style, float fontSize) => Pick(familyNameHint, weight, style);
+	// A font file the app ships. Its letters are terminal text like any other; only icons that have no ordinary
+	// character are drawn from the file.
+	public IFont? CreateFont(byte[] data, string? familyNameHint, FontWeight weight, FontStretch stretch, FontStyle style, float fontSize)
+		=> Pick(familyNameHint, weight, style) is ConsoleFont ? new ConsoleFont((byte)((weight.Weight >= 600 ? Cell.Bold : 0) | (style != FontStyle.Normal ? Cell.Italic : 0)), data, fontSize) : BlockFont.Instance;
 	public IFont? MatchFamily(string familyName, FontWeight weight, FontStretch stretch, FontStyle style, float fontSize) => Pick(familyName, weight, style);
 	public ValueTask<IFont?> MatchFamilyAsync(string familyName, FontWeight weight, FontStretch stretch, FontStyle style, float fontSize) => new(Pick(familyName, weight, style));
 	public ValueTask<IFont?> MatchCharacterAsync(int codepoint, FontWeight weight, FontStretch stretch, FontStyle style, float fontSize) => new(ConsoleFont.For(weight, style));
 	public IFont GetDefaultFont(FontWeight weight, FontStretch stretch, FontStyle style, float fontSize) => ConsoleFont.For(weight, style);
+}
+
+/// <summary>An icon's outline from a font file. The drawing session only asks where it is and whether a point is inside.</summary>
+internal sealed class IconGeometry(SkiaSharp.SKPath path, int rows) : DrawingResource, IGeometry
+{
+	public int Rows => rows;
+	public Windows.Foundation.Rect Bounds => new(path.Bounds.Left, path.Bounds.Top, path.Bounds.Width, path.Bounds.Height);
+	public GeometryFillRule FillRule => default;
+	public bool IsEmpty => false;
+	public int SegmentCount => 0;
+	public bool FillContains(Vector2 point) => path.Contains(point.X, point.Y);
+	public IGeometry Transform(Matrix3x2 matrix) => this;
+	public IGeometry Combine(IGeometry other, GeometryCombineMode mode) => this;
+	public IGeometry GetFilledGeometry(float trimStart, float trimEnd) => this;
+	public IGeometry GetStrokeFillGeometry(in StrokeStyle style) => this;
+	public void StreamFlattened(IFlattenedPathSink sink) { }
+	public void StreamSegments(IGeometrySink sink) { }
+	public override void Free() { }
 }
 
 /// <summary>A "glyph outline" that is really one character, placed at its baseline origin.</summary>

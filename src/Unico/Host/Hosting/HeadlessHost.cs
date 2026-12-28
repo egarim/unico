@@ -86,6 +86,10 @@ public class HeadlessHost : UnoPlatformHost, IApplicationHost, IDisposable
 		ApiExtensibility.Register<DisplayInformation>(typeof(IDisplayInformationExtension), ResolveDisplayInformation);
 
 		ApiExtensibility.Register(typeof(Uno.ApplicationModel.DataTransfer.IClipboardExtension), o => Unico.ConsoleClipboard.Instance);
+
+		ApiExtensibility.Register(typeof(Uno.Media.Playback.IMediaPlayerExtension), o => Unico.ConsoleMediaPlayer.Create((Windows.Media.Playback.MediaPlayer)o));
+
+		ApiExtensibility.Register(typeof(Microsoft.UI.Xaml.Controls.IMediaPlayerPresenterExtension), o => new Unico.ConsoleVideoPresenter((Microsoft.UI.Xaml.Controls.MediaPlayerPresenter)o));
 		Unico.ConsoleKeyboard.Post = a => _eventLoop.Schedule(a);
 		Unico.Terminal.Start();
 		ApiExtensibility.Register<IXamlRootHost>(typeof(Windows.UI.Core.IUnoKeyboardInputSource), o => Unico.ConsoleKeyboard.Instance);

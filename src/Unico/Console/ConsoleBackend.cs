@@ -266,12 +266,20 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 	{
 		if (color.A < 8) return;
 		for (var i = 0; i < glyphs.Length; i++)
-			if (glyphs[i] > ' ') PutChar(new(positions[i].X, baselineY + positions[i].Y), (char)glyphs[i], color);
+			if ((font as ConsoleFont)?.Icon(glyphs[i]) is { } icon) DrawPath(icon, color, new(positions[i].X, baselineY + positions[i].Y));
+			else if (glyphs[i] > ' ') PutChar(new(positions[i].X, baselineY + positions[i].Y), (char)glyphs[i], color);
 	}
 
 	public void DrawPath(IGeometry geometry, Color color, Vector2 offset)
 	{
 		if (geometry is CharGeometry g) { if (color.A >= 8) PutChar(offset, g.Ch, color, g.Attr); }
+		else if (geometry is IconGeometry icon)
+		{
+			// Like a character, an icon from a font goes into whole cells: the layout's baseline may sit a few units off the grid.
+			var p = Dev(offset.X, offset.Y);
+			int col = (int)Math.Floor((p.X + W / 2) / W), row = (int)Math.Floor((p.Y - 6 - (icon.Rows - 1) * H) / H);
+			Save(); _m = Matrix4x4.CreateTranslation(col * W, row * H + icon.Rows * H - 4, 0); FillShape(geometry, color); Restore();
+		}
 		else { Save(); Translate(offset.X, offset.Y); DrawPath(geometry, color); Restore(); }
 	}
 

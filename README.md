@@ -202,7 +202,16 @@ the name `Uno.UI.Runtime.Headless` instead; it is now simply `Unico.dll`.
 images, runs in the terminal with one package reference and one line (`.UseConsole(c => c.When(() =>
 args.Contains("--console")))`): welcome, login, home, recipe, search, favorites and the profile panel all draw and
 answer the mouse and keyboard, and so do the recipe tabs, the nutrition chart and the step-by-step cooking page.
-What does not work there: video, maps, drop shadows, and icon fonts other than Segoe's (they show as ▫).
+The map page draws too (tiles and pins as half blocks), and so does the video on the cooking page. Drop shadows are
+left out on purpose.
+
+Video: a `MediaPlayerElement` plays in the terminal when `ffmpeg` and `ffprobe` are on the PATH. They decode the
+file to frames as large as the player's cells, twelve a second; play, pause, seeking and the progress bar work, and
+`ffplay` adds the sound when the app is not reached over SSH. Without ffmpeg the player reports a failed source.
+`Unico.Gallery --video film.mp4` shows it.
+
+Icon fonts an app ships (Font Awesome, Material Icons) are read from the font file: an icon that has no ordinary
+character is drawn from its outline in braille dots, two cells wide. Small, but the real shape.
 
 `UNICO_TRACE_CELL=col,row` writes, to the log, every drawing call that touches that cell and what the cell ends up as:
 the way to find out why something looks wrong.
