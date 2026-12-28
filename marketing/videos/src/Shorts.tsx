@@ -16,7 +16,7 @@ export const shorts = {
   line: { say: 's-line', title: <>One line. <span style={{ color: C.orange }}>UseConsole()</span></>, tags: [[6.5, 'add the package'], [9, 'one line'], [12, 'stock WinUI controls'], [16, 'no rewrite']],
     shots: [{ take: 'gallery', a: 2.6, b: 9.9, view: [0, 0, 1000] }, { take: 'gallery', a: 2.6, b: 9.9, view: [0, 380, 1000] }, { take: 'gallery', a: 4.0, b: 9.0, view: [200, 150, 1000] }],
     top: <Code title="Program.cs" size={30} style={{ width: BW }} times={[7.0, 7.2, 9.6, 7.4]} lines={['UnoPlatformHostBuilder.Create()', '    .App(() => new App())', '+    .UseConsole()', '    .Build().Run();']} /> },
-  agent: { say: 's-agent', title: <>Agents live in the terminal. Now <span style={{ color: C.orange }}>your Uno app</span> can too.</>, tags: [[9.5, 'a normal Uno app'], [11.5, 'drawn with characters'], [13, 'scripted demo']],
+  agent: { say: 's-agent', title: <>Agents live in the terminal. Now <span style={{ color: C.orange }}>your Uno app</span> can too.</>, tags: [[9.5, 'a normal Uno app'], [11.5, 'drawn with characters'], [13, 'same XAML, same controls']],
     shots: [{ take: 'agent', a: 1.2, b: 5.0, view: LEFT }, { take: 'agent', a: 5.0, b: 12.0, view: LEFT, to: LOW, move: [1.5, 3.5] }, { take: 'agent', a: 12.0, b: 18.0, view: LEFT }] },
   paint: { say: 's-paint', title: <>El Salvador, painted by a <span style={{ color: C.orange }}>XAML app</span> in a terminal.</>, tags: [[0.6, 'Izalco'], [6.2, 'Coatepeque'], [12.2, 'Suchitoto'], [18.2, 'El Tunco']],
     shots: [{ take: 'places', a: 3.0, b: 9.0, view: [300, 128, 1200] }, { take: 'places', a: 13.0, b: 19.0, view: [300, 128, 1200] }, { take: 'places', a: 22.0, b: 28.0, view: [330, 128, 1200] }, { take: 'places', a: 33.0, b: 39.0, view: [360, 128, 1200] }] },

@@ -65,8 +65,8 @@
    "len": 17.740042
   },
   "s-agent": {
-   "text": "Coding agents and developer tools live in the terminal. Apps built with Uno Platform, the C# toolkit for Windows, web and phones, could not go there. With Unico, they can. This agent screen is a normal Uno app, drawn with characters. It is a scripted demo, to show the idea.",
-   "len": 15.557375
+   "text": "Coding agents and developer tools live in the terminal. Apps built with Uno Platform, the C# toolkit for Windows, web and phones, could not go there. With Unico, they can. This agent screen is a normal Uno app, drawn with characters. Same XAML, same controls, right where your tools already are.",
+   "len": 16.718375
   },
   "s-paint": {
    "text": "A terminal can only show characters. These paintings of El Salvador come from an Uno Platform app, ordinary WinUI code, running in one. Unico turns everything the app draws into colored characters. If it can paint this, it can show your app.",
