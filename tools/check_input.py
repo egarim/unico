@@ -20,8 +20,11 @@ t=buf.decode('utf8','replace')
 m=re.findall(r'\x1b\]52;c;([A-Za-z0-9+/=]*)\x07', t)
 ok = '\x1b[?1003h' in t and '\x1b[?2004h' in t and [base64.b64decode(x).decode() for x in m] == ['one']
 alive = os.waitpid(pid, os.WNOHANG) == (0, 0)
-os.write(fd, b'\x03'); pump(0.2); os.write(fd, b'\x03'); pump(10)
-ended = os.waitpid(pid, os.WNOHANG)[0] == pid
+os.write(fd, b'\x03'); pump(0.2); os.write(fd, b'\x03')
+ended = False
+for _ in range(100):   # on Linux the terminal closes a moment before the process is gone
+    if os.waitpid(pid, os.WNOHANG)[0] == pid: ended = True; break
+    time.sleep(0.1)
 if not ended: os.kill(pid, 9)
 print('paste and copy:', ok, '| alive after one Ctrl+C:', alive, '| ended after two:', ended)
 sys.exit(0 if ok and alive and ended else 1)
