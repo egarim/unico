@@ -14,7 +14,7 @@ namespace Unico;
 /// the pointer lands on the centre of that cell.
 /// </summary>
 // ponytail: left and right buttons, moves (so controls know the pointer is over them), the wheel, and Shift, Alt
-// and Ctrl held meanwhile. No middle button. Not on the classic Windows console, which needs its own input mode.
+// and Ctrl held meanwhile. No middle button.
 internal sealed class ConsoleMouse : IUnoCorePointerInputSource
 {
 	public static readonly ConsoleMouse Instance = new();

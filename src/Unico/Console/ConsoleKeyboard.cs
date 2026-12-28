@@ -36,20 +36,33 @@ internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 		});
 	}
 
+	private long _lastC;
+	private void CtrlC(ConsoleKeyInfo k)
+	{
+		if (k.Key != ConsoleKey.C || k.Modifiers != ConsoleModifiers.Control) return;
+		if (Environment.TickCount64 - _lastC < 1000) Environment.Exit(130);
+		_lastC = Environment.TickCount64;
+	}
+
+	/// <summary>A key from a reader that parses the terminal's codes itself (Windows).</summary>
+	public void Key(ConsoleKeyInfo k) { CtrlC(k); Send(k); }
+
+	/// <summary>Pasted text becomes the clipboard's content and one Ctrl+V: a line break in it is text, and it goes in as one edit.</summary>
+	public void Pasted(string text)
+	{
+		Post(() => ConsoleClipboard.Instance.SetText(text));
+		Send(new ConsoleKeyInfo((char)22, ConsoleKey.V, false, false, true));
+	}
+
 	public void ReadLoop()
 	{
 		// Ctrl+C is "copy" in an app with text boxes, so it goes to the app. Twice within a second ends the app, as
 		// a terminal user expects; SIGINT from outside (kill -INT) still ends it at once.
 		try { Console.TreatControlCAsInput = true; } catch (IOException) { }
-		long lastC = 0;
 		while (true)
 		{
 			var k = Console.ReadKey(intercept: true);
-			if (k.Key == ConsoleKey.C && k.Modifiers == ConsoleModifiers.Control)
-			{
-				if (Environment.TickCount64 - lastC < 1000) Environment.Exit(130);
-				lastC = Environment.TickCount64;
-			}
+			CtrlC(k);
 			// A mouse report is ESC [ < button ; column ; row M (or m). ReadKey hands it over as ordinary keys:
 			// Escape then '[', or the two together as Alt+'['.
 			var alt = k.KeyChar == '[' && k.Modifiers.HasFlag(ConsoleModifiers.Alt);
@@ -84,9 +97,7 @@ internal sealed class ConsoleKeyboard : IUnoKeyboardInputSource
 			var k = Console.ReadKey(intercept: true);
 			text.Append(k.KeyChar != 0 ? k.KeyChar : k.Key == ConsoleKey.Enter ? '\r' : k.Key == ConsoleKey.Tab ? '\t' : ' ');
 		}
-		var pasted = text.ToString(0, Math.Max(0, text.Length - 6)).Replace("\r\n", "\n").Replace('\r', '\n');
-		Post(() => ConsoleClipboard.Instance.SetText(pasted));
-		Send(new ConsoleKeyInfo((char)22, ConsoleKey.V, false, false, true));
+		Pasted(text.ToString(0, Math.Max(0, text.Length - 6)).Replace("\r\n", "\n").Replace('\r', '\n'));
 	}
 
 	// The rest of an escape sequence arrives with its first byte; a lone Escape key does not.
