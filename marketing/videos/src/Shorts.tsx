@@ -1,5 +1,6 @@
 // The short films, upright (1080x1920): one idea each, readable without sound.
-import { AbsoluteFill, Sequence } from 'remotion';
+import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
+import opening from './opening.json';
 import type { ReactNode } from 'react';
 import { Back, C, Code, EndCard, Film, frames, Line, Logo, Music, Narrator, Pill, said, seconds, Words, type Name, type Shot, type View } from './kit';
 
@@ -21,13 +22,15 @@ export const shorts = {
     shots: [{ take: 'places', a: 3.0, b: 9.0, view: [300, 128, 1200] }, { take: 'places', a: 13.0, b: 19.0, view: [300, 128, 1200] }, { take: 'places', a: 22.0, b: 28.0, view: [330, 128, 1200] }, { take: 'places', a: 33.0, b: 39.0, view: [360, 128, 1200] }] },
 } satisfies Record<string, Short>;
 export type ShortName = keyof typeof shorts;
-const END = 3.2;
+const END = 3.2, INTRO = 2 * opening.bar;   // the intro is bars 2 and 3 of the opening's music: slices, the drum, a roll
 const body = (s: Short) => Math.max(said(s.say) + 1, seconds(s.shots));
-export const shortSeconds = (name: ShortName) => body(shorts[name]) + END;
+export const shortSeconds = (name: ShortName) => INTRO + body(shorts[name]) + END;
 
 export const Upright = ({ name }: { name: ShortName }) => { const s: Short = shorts[name], len = body(s); const tall = name === 'paint' ? 586 : BH;   // the painting is wider than it is tall
-  return <Back><Music volume={0.2} />
-    <Sequence durationInFrames={frames(len)}>
+  return <Back>
+    <Sequence durationInFrames={frames(INTRO)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(INTRO)} volume={0.5} />
+      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', gap: 90, padding: '0 50px', textAlign: 'center' }}><Logo size={84} /><Line from={0.05} size={118}>{s.title}</Line></AbsoluteFill></Sequence>
+    <Sequence from={frames(INTRO)} durationInFrames={frames(len)}><Music volume={0.2} />
       <AbsoluteFill style={{ padding: '120px 40px 0', alignItems: 'center', gap: 44 }}>
         <div style={{ width: BW, textAlign: 'center' }}><Line from={0.1} size={78}>{s.title}</Line></div>
         {s.top}
@@ -38,4 +41,4 @@ export const Upright = ({ name }: { name: ShortName }) => { const s: Short = sho
       <Sequence from={frames(0.3)} layout="none"><Narrator say={s.say} /></Sequence>
       <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 70, opacity: 0.9 }}><Logo size={34} /></AbsoluteFill>
     </Sequence>
-    <Sequence from={frames(len)}><EndCard tall /></Sequence></Back>; };
+    <Sequence from={frames(INTRO + len)}><EndCard tall /></Sequence></Back>; };

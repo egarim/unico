@@ -1,5 +1,5 @@
 m1|Terminal apps are back. Coding agents live there now. So over the holidays, we asked a question. What if an Uno Platform app could run there too?
-m2|This is Unico: a console head for Uno Platform. One line in your host builder. Use Console. Same app, same controls, same code. Drawn with characters instead of pixels.
+m2|This is Unico. An Uno app has a head for every platform: Windows, the web, phones, the desktop. Unico is one more head, for the terminal. One line in your host builder. Use Console. Same app, same controls, same code. Drawn with characters instead of pixels.
 m3|These are stock WinUI controls. A button, a check box, a slider, a text box. In a terminal. They work with the keyboard, and with the mouse.
 m4|It started with apps like this one. An interface for a coding agent, in the place where agents already work.
 m5|And it grew. This is a code editor: a file tree, tabs, and syntax colours. About three hundred lines of ordinary WinUI code.
