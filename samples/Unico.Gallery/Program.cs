@@ -48,7 +48,7 @@ sealed class Gallery : Application
 		styles.Children.Add(new TextBlock { Text = "Underline", TextDecorations = Windows.UI.Text.TextDecorations.Underline });
 		styles.Children.Add(new TextBlock { Text = "Strike", TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough });
 		styles.Children.Add(new TextBlock { Text = "Faded", Opacity = 0.4 });
-		styles.Children.Add(new TextBlock { Text = "日本語 한국어 🚀 ok" });
+		styles.Children.Add(new TextBlock { Text = "日本語 한국어 🚀 🇸🇻 👩‍💻" });
 		page.Children.Add(styles);
 		var sunset = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0) };
 		sunset.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 150, 110, 255), Offset = 0 });

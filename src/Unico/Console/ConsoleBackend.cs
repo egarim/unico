@@ -180,9 +180,27 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 			}
 	}
 
+	private (int, int) _join = (-1, -1); private int _joinBase;
+
 	private void Put(int col, int row, char ch, Color fg, byte attr = 0)
 	{
 		if (!Visible(col, row)) return;
+		// Uno hands a joiner (the invisible character inside 👩‍💻, an accent, a skin tone) over as a run of its own,
+		// and then the next emoji as another. Both are folded into the character before them, so the terminal gets
+		// the whole sequence in one cell. The cells the layout kept for the second emoji stay empty.
+		var joiner = Glyphs.IsJoiner(ch);
+		if (joiner || _join == (col, row))
+		{
+			var at = joiner ? col - 1 - (col > 1 && CellGrid.At(col - 1, row).Ch == '\0' ? 1 : 0) : _joinBase;
+			_join = (-1, -1);
+			if (at >= 0 && CellGrid.At(at, row).Ch > ' ' && Glyphs.Join(CellGrid.At(at, row).Ch, ch) is not '\0' and var joined && (joiner || ch >= '\u2000'))
+			{
+				CellGrid.At(at, row).Ch = joined;
+				if (Glyphs.EndsWithJoin(joined)) { _join = (col, row); _joinBase = at; }
+				return;
+			}
+			if (joiner) return;
+		}
 		ref var cell = ref CellGrid.At(col, row);
 		cell.Ch = ch; cell.Fg = Over(fg, cell.Bg);
 		cell.Attr = (byte)(attr | cell.Attr & (Cell.Underline | Cell.Strike));   // a decoration may have been drawn first
