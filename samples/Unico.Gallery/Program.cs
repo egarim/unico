@@ -49,6 +49,13 @@ sealed class Gallery : Application
 	{
 		Resources.MergedDictionaries.Add(new XamlControlsResources());
 		if (Environment.GetCommandLineArgs().Contains("--more")) { More(); return; }
+		// --video file.mp4: a film in the terminal (needs ffmpeg on the PATH).
+		if (Environment.GetCommandLineArgs() is var all && Array.IndexOf(all, "--video") is >= 0 and var at && at + 1 < all.Length)
+		{
+			var film = new MediaPlayerElement { AutoPlay = true, AreTransportControlsEnabled = true, Source = Windows.Media.Core.MediaSource.CreateFromUri(new Uri(Path.GetFullPath(all[at + 1]))) };
+			new Window { Content = film }.Activate();
+			return;
+		}
 
 		var status = new TextBlock { Text = "Nothing pressed yet" };
 		var clicks = 0;

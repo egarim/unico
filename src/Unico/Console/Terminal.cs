@@ -113,6 +113,20 @@ public static class Terminal
 	private static Timer? _resize;
 
 	/// <summary>Called by the host on its dispatcher thread: take over the screen, start reading keys, follow resizes.</summary>
+	/// <summary>
+	/// The terminal's size, asked of the keyboard's handle. Console.WindowWidth asks standard output, which KeepScreen
+	/// has turned away from the terminal: it then answers 80 x 24 as soon as a child process has run.
+	/// </summary>
+	internal static (int cols, int rows) Size()
+	{
+		try { if (!OperatingSystem.IsWindows() && SystemNative_GetWindowSize(0, out var size) == 0 && size.Cols > 0) return (size.Cols, size.Rows); }
+		catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { }
+		return (Console.WindowWidth, Console.WindowHeight);
+	}
+
+	private struct WinSize { public ushort Rows, Cols, XPixel, YPixel; }
+	[System.Runtime.InteropServices.DllImport("libSystem.Native")] private static extern int SystemNative_GetWindowSize(nint fd, out WinSize size);
+
 	internal static void Start()
 	{
 		if (!Active || Dump) return;
@@ -122,10 +136,11 @@ public static class Terminal
 		// ponytail: polls the size four times a second; SIGWINCH would be exact but is not portable to Windows.
 		_resize = new Timer(_ =>
 		{
-			if (Console.WindowWidth <= 0 || (Console.WindowWidth == CellGrid.Cols && Console.WindowHeight == CellGrid.Rows)) return;
+			var (cols, rows) = Size();
+			if (cols <= 0 || (cols == CellGrid.Cols && rows == CellGrid.Rows)) return;
 			ConsoleKeyboard.Post(() =>
 			{
-				CellGrid.Resize(Console.WindowWidth, Console.WindowHeight);
+				CellGrid.Resize(cols, rows);
 				Window?.AppWindow.Resize(new Windows.Graphics.SizeInt32(CellGrid.Cols * CellGrid.CellW, CellGrid.Rows * CellGrid.CellH));
 			});
 		}, null, 250, 250);
