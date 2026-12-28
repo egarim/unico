@@ -36,8 +36,8 @@ Needs .NET 10, Python with Pillow, ffmpeg, Node, and Docker for the SSH take.
   `artifacts/takes/narration` and run it again to change the voice. Check that the speech plan allows the use
   before posting.
 - **The music** is one song, computed by `opening.mjs`: the song itself, a soft version of the same chords for under
-  the voice, and its groove alone. The films start on the song, drop to the soft version while someone speaks, and end
-  on the song's last bar. No recording and no sample is used.
+  the voice. The films start with two bars of the song alone, hold the soft version unchanged while someone
+  speaks, and end on the song's last bar. No recording and no sample is used.
 - **The opening** (`opening`) is a one-minute film with no voice, cut to its own music. `node opening.mjs
   ../../artifacts/takes` composes the music (a drum machine, short slices with silences between them, and a break
   where every instrument plays the same figure) and writes `src/opening.json`, the times `Opening.tsx` cuts on.

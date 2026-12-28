@@ -56,28 +56,27 @@ const scenes: Scene[] = [
   { say: 'm7', node: () => <How /> },
   { say: 'm8', node: len => <Roots len={len} /> },
 ];
-// Scenes change on the song's grid where it is heard: the first one lasts whole bars, and the end card starts on a bar line.
-const bars = (s: number) => Math.ceil(s / opening.bar - 0.001) * opening.bar;
+// The film opens with two bars of the song alone (bars 2 and 3: slices, the drum, a roll), and the end card starts on a bar line.
+const INTRO = 2 * opening.bar, bars = (s: number) => Math.ceil(s / opening.bar - 0.001) * opening.bar;
 const lengths = scenes.map(s => Math.max(said(s.say), s.shots ? seconds(s.shots) : 0) + 0.9);
-lengths[0] = bars(lengths[0]!); lengths[lengths.length - 1]! += bars(lengths.reduce((a, b) => a + b, 0)) - lengths.reduce((a, b) => a + b, 0);
+lengths[lengths.length - 1]! += bars(lengths.reduce((a, b) => a + b, INTRO)) - lengths.reduce((a, b) => a + b, INTRO);
 const END = 5;
-export const movieSeconds = lengths.reduce((a, b) => a + b, 0) + END;
+export const movieSeconds = lengths.reduce((a, b) => a + b, INTRO) + END;
 /** For script.mjs: when each line is said. */
-export const movieScript = scenes.map((s, i) => ({ say: s.say, at: lengths.slice(0, i).reduce((a, b) => a + b, 0) }));
+export const movieScript = scenes.map((s, i) => ({ say: s.say, at: lengths.slice(0, i).reduce((a, b) => a + b, i ? INTRO : 0) }));
 
-// The voice is about 15 dB above the soft version at these volumes (measured with ffmpeg volumedetect); keep it near that.
-/** One song all through: its opening, then the same chords played softly under the voice, then its build and its ending.
- * The three files share one grid, so each is played from the place the film has reached. Between scenes the groove comes through for a moment. */
-const Sound = () => { const bar = opening.bar, soft = 4 * bar, last = movieSeconds - END, sec = (f: number) => f / FPS;
-  const cuts = lengths.slice(0, -1).map((_, i) => lengths.slice(0, i + 1).reduce((a, b) => a + b, 0));
-  return <><Sequence durationInFrames={frames(soft)}><Audio src={staticFile('music-opening.wav')} volume={0.16} /></Sequence>
-    <Sequence from={frames(soft)} durationInFrames={frames(last - soft)}>
-      <Audio src={staticFile('music-under.wav')} startFrom={frames(soft)} volume={f => 0.2 * (1 - at(sec(f), last - soft - 2 * bar, 2 * bar))} />
-      <Audio src={staticFile('music-groove.wav')} startFrom={frames(soft)} volume={f => 0.2 * Math.max(0, ...cuts.map(c => 1 - Math.abs(soft + sec(f) - c) / 0.8))} /></Sequence>
-    <Sequence from={frames(last - 2 * bar)} durationInFrames={frames(2 * bar)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(26 * bar)} volume={f => 0.1 + 0.4 * at(sec(f), 2 * bar - 0.6, 0.6)} /></Sequence>
-    <Sequence from={frames(last)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(31 * bar)} volume={0.7} /></Sequence></>; };
-export const Movie = () => { let t = 0;
-  return <AbsoluteFill style={{ background: C.bg }}><Sound />
+/** One song: two bars of it alone, then the same chords held softly and unchanged for as long as someone speaks, then
+ * its last bar on the end card. Nothing comes or goes while the voice is on, and the voice is about 21 dB above the
+ * soft version at this volume (ffmpeg astats); it was too loud at 15. */
+const Sound = () => { const bar = opening.bar, last = movieSeconds - END, sec = (f: number) => f / FPS;
+  return <><Sequence durationInFrames={frames(INTRO)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(INTRO)} volume={0.5} /></Sequence>
+    <Sequence from={frames(INTRO)} durationInFrames={frames(last - INTRO)}><Audio src={staticFile('music-under.wav')} startFrom={frames(2 * INTRO)} volume={f => 0.1 * (1 - at(sec(f), last - INTRO - 0.8, 0.8))} /></Sequence>
+    <Sequence from={frames(last)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(31 * bar)} volume={0.6} /></Sequence></>; };
+const Title = () => <AbsoluteFill style={{ background: '#000' }}>
+  <Film shots={[{ take: 'places', a: 1.0, b: 1.2, view: PICTURE }]} w={1920} h={1080} fill={INTRO} style={{ opacity: 0.55 }} />
+  <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', gap: 40, color: C.text, fontFamily: 'Inter, Helvetica, Arial, sans-serif' }}><Logo size={150} /><Line from={0.9} size={56} weight={700}>Your Uno app, in a terminal</Line></AbsoluteFill></AbsoluteFill>;
+export const Movie = () => { let t = INTRO;
+  return <AbsoluteFill style={{ background: C.bg }}><Sound /><Sequence durationInFrames={frames(INTRO)}><Title /></Sequence>
     {scenes.map((s, i) => { const from = t, len = lengths[i]!; t += len; return <Sequence key={s.say} from={frames(from)} durationInFrames={frames(len)}>
       {s.node(len)}<Sequence from={frames(0.35)} layout="none"><Narrator say={s.say} /></Sequence>
       <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', padding: '0 220px 34px' }}><Sequence from={frames(0.35)} layout="none"><Words say={s.say} size={36} /></Sequence></AbsoluteFill></Sequence>; })}

@@ -30,7 +30,7 @@ export const Upright = ({ name }: { name: ShortName }) => { const s: Short = sho
   return <Back>
     <Sequence durationInFrames={frames(INTRO)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(INTRO)} volume={0.5} />
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', gap: 90, padding: '0 50px', textAlign: 'center' }}><Logo size={84} /><Line from={0.05} size={118}>{s.title}</Line></AbsoluteFill></Sequence>
-    <Sequence from={frames(INTRO)} durationInFrames={frames(len)}><Audio src={staticFile('music-under.wav')} startFrom={frames(2 * INTRO)} volume={0.2} />
+    <Sequence from={frames(INTRO)} durationInFrames={frames(len)}><Audio src={staticFile('music-under.wav')} startFrom={frames(2 * INTRO)} volume={0.1} />
       <AbsoluteFill style={{ padding: '120px 40px 0', alignItems: 'center', gap: 44 }}>
         <div style={{ width: BW, textAlign: 'center' }}><Line from={0.1} size={78}>{s.title}</Line></div>
         {s.top}

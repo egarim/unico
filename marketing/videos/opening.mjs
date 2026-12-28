@@ -1,6 +1,6 @@
 // The films' music, and the times the opening's picture cuts on: node opening.mjs <folder>
 // Writes <folder>/music-opening.wav (the song), music-under.wav (the same chords, key and tempo, played softly for under a
-// voice), music-groove.wav (the song's groove alone, to let through between scenes) and src/opening.json. Every sound is computed here; no recording and no sample is used.
+// voice) and src/opening.json. Every sound is computed here; no recording and no sample is used.
 // The style: short slices with hard silences between them, a four-on-the-floor drum machine, and a break where every
 // instrument plays the same odd-length figure together.
 import { writeFileSync } from 'node:fs';
@@ -80,11 +80,10 @@ writeFileSync(new URL('src/opening.json', import.meta.url), JSON.stringify({ bpm
 console.assert(hits.filter(h => h.k === 'hit').length === 32 && hits.at(-1).k === 'end', 'the break or the ending is not as the film expects');
 
 // For under a voice: the song's chords held softly and a quiet pulse on each beat. No drums and no slices, so words stay clear.
-// Bar n of these two files has the chord of bar n of the song, so a film can go from one to another on any bar line.
+// Bar n of this file has the chord of bar n of the song, so a film can go from one to the other on any bar line.
 const LONG = 80;
 fresh(LONG);
 for (let bar = 0; bar < LONG; bar++) { const lp = lowpass(650), c = CHORDS[bar % 4];
   play(music, at16(bar, 0), BAR + 0.5, 0.07, t => lp(c.reduce((s, n) => s + saw(hz(n) * 1.003 * t) + saw(hz(n) * 0.997 * t + 0.3), 0)), 0.45, 0.5);
-  for (let b = 0; b < 4; b++) play(music, at16(bar, b * 4), S * 2.5, 0.2, t => Math.sin(TAU * hz(ROOTS[bar % 4] + 12) * t) * Math.exp(-t * 6)); }
+  for (let b = 0; b < 4; b++) play(music, at16(bar, b * 4), S * 2.5, 0.1, t => Math.sin(TAU * hz(ROOTS[bar % 4] + 12) * t) * Math.exp(-t * 6)); }
 save('music-under.wav', 0.6);
-fresh(LONG); for (let bar = 0; bar < LONG; bar++) groove(bar, false, false); save('music-groove.wav', 0.9);
