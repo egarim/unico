@@ -50,6 +50,12 @@ sealed class Gallery : Application
 		styles.Children.Add(new TextBlock { Text = "Faded", Opacity = 0.4 });
 		styles.Children.Add(new TextBlock { Text = "日本語 한국어 🚀 🇸🇻 👩‍💻" });
 		page.Children.Add(styles);
+		// An icon font character, a small shape (drawn with braille dots), and letter spacing, which must not split words.
+		var icons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+		icons.Children.Add(new TextBlock { Text = "\uE711 \uE713 \uE721", FontFamily = new FontFamily("Segoe Fluent Icons") });
+		icons.Children.Add(new Microsoft.UI.Xaml.Shapes.Polygon { Points = { new(0, 16), new(12, 0), new(24, 16) }, Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 232, 125, 62)) });
+		icons.Children.Add(new TextBlock { Text = "letter spacing keeps words whole", CharacterSpacing = 60 });
+		page.Children.Add(icons);
 		var sunset = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0) };
 		sunset.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 150, 110, 255), Offset = 0 });
 		sunset.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 232, 125, 62), Offset = 1 });

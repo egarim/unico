@@ -65,7 +65,7 @@ internal static class Glyphs
 
 	public static ushort Id(ReadOnlySpan<char> text)
 	{
-		if (text.Length == 1 && !Joiner(text[0])) return ZeroWidth(text[0]) ? ' ' : text[0] is < '\uE000' or > '\uF8FF' ? text[0] : '?';
+		if (text.Length == 1 && !Joiner(text[0])) return ZeroWidth(text[0]) ? ' ' : text[0] is < '\uE000' or > '\uF8FF' ? text[0] : Icon(text[0]);
 		lock (Ids)
 		{
 			var key = text.ToString();
@@ -75,6 +75,21 @@ internal static class Glyphs
 			return Ids[key] = (ushort)(0xE000 + Texts.Count - 1);
 		}
 	}
+
+	/// <summary>
+	/// A character of an icon font (Segoe Fluent Icons, and Uno's copy of it) as the nearest ordinary character.
+	/// ponytail: the few that apps use most; any other icon shows as a small square. Add to the list as needed.
+	/// </summary>
+	private static char Icon(char ch) => ch switch
+	{
+		'\uE700' => '☰', '\uE710' => '+', '\uE738' => '−', '\uE711' or '\uE8BB' or '\uE894' => '✕', '\uE712' => '…',
+		'\uE713' => '⚙', '\uE715' => '✉', '\uE721' => '⌕', '\uE72A' => '→', '\uE72B' => '←', '\uE72C' => '↻',
+		'\uE734' => '☆', '\uE735' => '★', '\uE73E' or '\uE8FB' => '✓', '\uE70D' => '▾', '\uE70E' => '▴',
+		'\uE76B' => '‹', '\uE76C' => '›', '\uE70F' => '✎', '\uE80F' => '⌂', '\uE74A' or '\uE898' => '↑', '\uE74B' or '\uE896' => '↓',
+		'\uE921' => '─', '\uE922' => '□', '\uE923' => '❐', '\uE946' => 'ⓘ', '\uE7BA' => '⚠', '\uE897' => '?',
+		'\uEB51' => '♡', '\uEB52' => '♥', '\uE768' => '▶', '\uE769' => '‖', '\uE71A' => '■',
+		_ => '▫',
+	};
 
 	/// <summary>The text a cell's character stands for.</summary>
 	public static string Text(char ch)

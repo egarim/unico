@@ -234,11 +234,22 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 		Put(c0, r1, round ? '╰' : '└', color); Put(c1, r1, round ? '╯' : '┘', color);
 	}
 
+	private int _textRow = -1, _textCol; private float _textX;
+
 	private void PutChar(Vector2 baselineOrigin, char ch, Color color, byte attr = 0)
 	{
 		var p = Dev(baselineOrigin.X, baselineOrigin.Y);
 		// The baseline sits 12px below the cell top; +-6px of tolerance absorbs sub-cell layout offsets.
-		Put((int)Math.Floor((p.X + W / 2) / W), (int)Math.Floor((p.Y - 6) / H), ch, color, attr);
+		int col = (int)Math.Floor((p.X + W / 2) / W), row = (int)Math.Floor((p.Y - 6) / H);
+		// Letter spacing (CharacterSpacing, which Material styles set) moves each character a fraction of a cell.
+		// Rounding each one alone opens a gap inside a word, so a character that follows the last one closely
+		// goes into the next cell whatever the fraction.
+		// Spaces are not drawn, so up to three of them may lie between: whole cells are counted, the fraction dropped.
+		var gap = p.X - _textX;
+		if (row == _textRow && gap > -W * 0.75f && gap < W * 3.75f) col = _textCol + (int)Math.Floor((gap + W * 0.25f) / W);
+		var wide = Glyphs.Width(ch);
+		(_textRow, _textCol, _textX) = (row, col + wide, p.X + wide * W);
+		Put(col, row, ch, color, attr);
 	}
 
 	public void DrawGlyphRun(IFont font, ReadOnlySpan<ushort> glyphs, ReadOnlySpan<Vector2> positions, float baselineY, Color color)
@@ -283,6 +294,7 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 	{
 		if (color.A < 8 || geometry.IsEmpty || !Matrix4x4.Invert(_m, out var inverse)) return;
 		var d = Dev(geometry.Bounds);
+		if (d.Width <= 6 * W && d.Height <= 3 * H) { FillSmallShape(geometry, color, d, inverse); return; }
 		for (var r = Math.Max(0, (int)Math.Floor(d.Top / H)); r < Math.Min(CellGrid.Rows, (int)Math.Ceiling(d.Bottom / H)); r++)
 			for (var c = Math.Max(0, (int)Math.Floor(d.Left / W)); c < Math.Min(CellGrid.Cols, (int)Math.Ceiling(d.Right / W)); c++)
 			{
@@ -291,6 +303,34 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 				ref var cell = ref CellGrid.At(c, r);
 				cell.Bg = Over(color, cell.Bg);
 				if (color.A > 200) cell.Ch = ' '; else cell.Fg = Over(color, cell.Fg);
+			}
+	}
+
+	/// <summary>
+	/// An icon is a few cells at most, and one sample for each cell turns it into a blot. Braille characters have
+	/// 2 by 4 dots in a cell, so a small shape is drawn with those: eight samples for each cell.
+	/// </summary>
+	private void FillSmallShape(IGeometry geometry, Color color, Rect d, Matrix4x4 inverse)
+	{
+		ReadOnlySpan<int> bit = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];   // dots left to right, top to bottom
+		for (var r = Math.Max(0, (int)Math.Floor(d.Top / H)); r < Math.Min(CellGrid.Rows, (int)Math.Ceiling(d.Bottom / H)); r++)
+			for (var c = Math.Max(0, (int)Math.Floor(d.Left / W)); c < Math.Min(CellGrid.Cols, (int)Math.Ceiling(d.Right / W)); c++)
+			{
+				if (!Visible(c, r)) continue;
+				var dots = 0;
+				for (var i = 0; i < 8; i++)
+				{
+					// Icons are drawn with thin lines; four samples for each dot so that a line between two samples still counts.
+					for (var k = 0; k < 4 && (dots & bit[i]) == 0; k++)
+					{
+						var local = Vector3.Transform(new Vector3(c * W + W * (0.125f + 0.5f * (i % 2) + 0.25f * (k % 2)), r * H + H * (0.0625f + 0.25f * (i / 2) + 0.125f * (k / 2)), 0), inverse);
+						if (geometry.FillContains(new Vector2(local.X, local.Y))) dots |= bit[i];
+					}
+				}
+				if (dots == 0) continue;
+				ref var cell = ref CellGrid.At(c, r);
+				if (cell.Ch is >= '\u2800' and <= '\u28FF') dots |= cell.Ch - 0x2800;   // another part of the same icon
+				cell.Ch = (char)(0x2800 | dots); cell.Fg = Over(color, cell.Bg); cell.Attr = 0;
 			}
 	}
 
