@@ -9,5 +9,5 @@ mkdir "$box/public/chefs"; cp "$root"/marketing/presentation/assets/chefs-*.png 
 for film in "$root"/artifacts/takes/*/film.mp4; do take="$(basename "$(dirname "$film")")"; mkdir "$box/public/$take"; cp "$film" "$box/public/$take/"; done
 npx remotion bundle src/index.ts --public-dir="$box/public" --out-dir="$box/b" >/dev/null
 if [ "${1:-}" = stills ]; then shift; for spec in "$@"; do npx remotion still "$box/b" "${spec%@*}" "$out/still-${spec%@*}-${spec#*@}.png" --frame="${spec#*@}" --log=error; done; exit; fi   # ./render.sh stills movie@300
-[ $# -gt 0 ] || set -- movie opening short-{ssh,code,line,agent,paint}
+[ $# -gt 0 ] || set -- movie opening opening-reel short-{ssh,code,line,agent,paint}
 for film in "$@"; do npx remotion render "$box/b" "$film" "$out/$film.mp4" --crf=20 --log=error; echo "$film $(ffprobe -v error -show_entries format=duration,size -of csv=p=0 "$out/$film.mp4")"; done
