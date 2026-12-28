@@ -88,6 +88,9 @@ internal static class Glyphs
 		'\uE76B' => '‹', '\uE76C' => '›', '\uE70F' => '✎', '\uE80F' => '⌂', '\uE74A' or '\uE898' => '↑', '\uE74B' or '\uE896' => '↓',
 		'\uE921' => '─', '\uE922' => '□', '\uE923' => '❐', '\uE946' => 'ⓘ', '\uE7BA' => '⚠', '\uE897' => '?',
 		'\uEB51' => '♡', '\uEB52' => '♥', '\uE768' => '▶', '\uE769' => '‖', '\uE71A' => '■',
+		// The older Segoe MDL2 code points that Fluent's own templates still use (the drop-down arrow, the clear button).
+		'\uE0E5' or '\uE099' or '\uE011' => '▾', '\uE0E4' or '\uE010' => '▴', '\uE0E2' or '\uE012' => '‹', '\uE0E3' or '\uE013' => '›',
+		'\uE10A' or '\uE106' => '✕', '\uE10B' or '\uE001' or '\uE0E7' => '✓', '\uE094' or '\uE11A' => '⌕', '\uE052' => '◉',
 		_ => '▫',
 	};
 

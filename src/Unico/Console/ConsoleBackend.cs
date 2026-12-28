@@ -55,7 +55,15 @@ public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawi
 	}
 	public IColorFilter CreateTintColorFilter(Color color) => new Inert();
 	public IColorFilter CreateColorMatrixColorFilter(float[] matrix) => new Inert();
-	public IEffectFilter? CreateEffectFilter(EffectNode tree, Rect bounds) => null;
+	// Acrylic (the see-through material behind menus, drop-downs and dialogs) is a blur of what is behind, with colours laid over it.
+	// A terminal cannot blur, so the surface gets the strongest of those colours, solid. Other effects are not drawn.
+	public IEffectFilter? CreateEffectFilter(EffectNode tree, Rect bounds)
+	{
+		static IEnumerable<EffectNode> All(EffectNode n) => n.Children.SelectMany(All).Prepend(n);
+		var nodes = All(tree).ToList();
+		if (!nodes.Any(n => n is BlurEffectNode) || nodes.OfType<ColorInput>().MaxBy(c => c.Color.A) is not { Color: var tint }) return null;
+		return new Inert([Color.FromArgb(255, tint.R, tint.G, tint.B)]) { Bounds = bounds };
+	}
 	public IEffectFilter CreateDropShadowFilter(float dx, float dy, float sigmaX, float sigmaY, Color color) => new Inert();
 
 	internal sealed class Inert : DrawingResource, ITexture, IImage, IShader, IColorFilter, IEffectFilter
@@ -65,6 +73,7 @@ public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawi
 		public Color Color { get; }
 		public Func<Vector2, Color>? At { get; init; }   // gradients
 		public byte[]? Pixels { get; init; }   // BGRA, premultiplied
+		public Rect Bounds { get; init; }      // effects
 		public int PixelWidth { get; }
 		public int PixelHeight { get; }
 		public void CopyPixels(Span<byte> destination) => destination.Clear();
@@ -379,6 +388,6 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 	}
 	public void DrawImageTiled(ITexture texture, in Rect destination, EdgeExtend extendX, EdgeExtend extendY, float opacity = 1f) => Miss("DrawImageTiled");
 	public void DrawImageNineSlice(ITexture texture, in Rect centerSlice, in Rect destination, bool centerHollow) => Miss("DrawImageNineSlice");
-	public void DrawEffectBackdrop(IEffectFilter filter, float opacity) { }
+	public void DrawEffectBackdrop(IEffectFilter filter, float opacity) { if (filter is ConsoleBackend.Inert { Color.A: > 0 } tint && opacity > 0.5f) Fill(tint.Bounds, tint.Color); }
 	public void Dispose() { }
 }

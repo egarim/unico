@@ -9,8 +9,8 @@ namespace Unico;
 /// a button is a coloured bar, a check box is "[x]", focus is a colour change.
 /// The console host adds them when the first window is created; a style the app defines itself wins.
 /// </summary>
-// ponytail: Button, CheckBox, RadioButton, ToggleSwitch, ProgressBar, Slider and TextBox only. ComboBox,
-// ListView selection and the rest still use Fluent and look bare; give them templates here as apps need them.
+// ponytail: templates for Button, CheckBox, RadioButton, ToggleSwitch, ProgressBar and Slider; one-line sizes for
+// TextBox, ComboBox, ToggleButton and the rows of lists, drop-downs and menus. The rest is Fluent as it comes.
 public static class ConsoleTheme
 {
 	private const string Surface = "#FF30303E", Focus = "#FF966EFF", Pressed = "#FFE87D3E", Text = "#FFE6E6EC", Dim = "#FF787887";
@@ -30,7 +30,9 @@ public static class ConsoleTheme
 		            <VisualStateManager.VisualStateGroups>
 		              <VisualStateGroup x:Name="CommonStates">
 		                <VisualState x:Name="Normal" />
-		                <VisualState x:Name="PointerOver" />
+		                <VisualState x:Name="PointerOver">
+		                  <VisualState.Setters><Setter Target="Root.Background" Value="#FF44445A" /></VisualState.Setters>
+		                </VisualState>
 		                <VisualState x:Name="Pressed">
 		                  <VisualState.Setters><Setter Target="Root.Background" Value="{{Pressed}}" /></VisualState.Setters>
 		                </VisualState>
@@ -203,6 +205,40 @@ public static class ConsoleTheme
 		      </Setter.Value>
 		    </Setter>
 		  </Style>
+
+		  <!-- These keep their Fluent templates too; they only lose the padding and height meant for a finger or a mouse, so a
+		       row of a list, a drop-down or a menu is one line of text. -->
+		  <Style TargetType="ComboBox">
+		    <Setter Property="Background" Value="{{Surface}}" />
+		    <Setter Property="BorderThickness" Value="0" />
+		    <Setter Property="Padding" Value="8,0,0,0" />
+		    <Setter Property="MinHeight" Value="16" />
+		    <Setter Property="UseSystemFocusVisuals" Value="False" />
+		  </Style>
+		  <Style TargetType="ComboBoxItem"><Setter Property="MinHeight" Value="16" /><Setter Property="Padding" Value="8,0" /></Style>
+		  <Style TargetType="ListViewItem"><Setter Property="MinHeight" Value="16" /><Setter Property="Padding" Value="8,0" /></Style>
+		  <Style TargetType="MenuFlyoutItem"><Setter Property="MinHeight" Value="16" /><Setter Property="Padding" Value="8,0" /></Style>
+		  <Style TargetType="MenuFlyoutPresenter"><Setter Property="Padding" Value="0,16" /></Style>
+		  <Style TargetType="ToggleButton">
+		    <Setter Property="Background" Value="{{Surface}}" />
+		    <Setter Property="BorderThickness" Value="0" />
+		    <Setter Property="Padding" Value="16,0" />
+		    <Setter Property="MinHeight" Value="16" />
+		    <Setter Property="UseSystemFocusVisuals" Value="False" />
+		  </Style>
+		  <x:Double x:Key="ComboBoxMinHeight">16</x:Double>
+		  <x:Double x:Key="ListViewItemMinHeight">16</x:Double>
+		  <x:Double x:Key="ComboBoxItemMinHeightThemeSize">16</x:Double>
+		  <Thickness x:Key="ComboBoxDropdownContentMargin">0,16</Thickness>
+		  <Thickness x:Key="MenuFlyoutItemThemePadding">8,0</Thickness>
+		  <Thickness x:Key="MenuFlyoutItemMargin">0</Thickness>
+		  <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">8,0</Thickness>
+		  <Thickness x:Key="ComboBoxItemMargin">0</Thickness>
+		  <Thickness x:Key="ListViewItemMargin">0</Thickness>
+		  <Thickness x:Key="ComboBoxItemThemePadding">8,0</Thickness>
+		  <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FF3E3460" />
+		  <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{{Focus}}" />
+		  <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{{Focus}}" />
 
 		  <!-- TextBox keeps its Fluent template (it has many parts); only its metrics and colours change. -->
 		  <Style TargetType="TextBox">

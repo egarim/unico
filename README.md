@@ -150,6 +150,10 @@ Whatever the app prints while it runs (log lines, `Console.WriteLine`) is kept o
 exits; `UNICO_LOG=file` keeps it in a file instead, to follow from another terminal. A crash gives the terminal
 back before the error is printed. (Not on Windows yet.)
 
+Drop-downs, menus, tool tips and dialogs open over the page as boxes with a frame; their see-through "acrylic"
+background becomes a solid colour. Rows of lists, drop-downs and menus are one line each. `dotnet run --project
+samples/Unico.Gallery -- --more` shows them.
+
 Mouse: left and right buttons, the wheel (with Shift it scrolls sideways), and moves, so controls show their
 "pointer over" look. Text pasted into the terminal goes in as one paste, line breaks included. Copy in the app also
 puts the text on the clipboard of the computer the terminal runs on, through SSH too, on terminals that know the
