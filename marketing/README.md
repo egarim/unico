@@ -36,6 +36,10 @@ Needs .NET 10, Python with Pillow, ffmpeg, Node, and Docker for the SSH take.
   `artifacts/takes/narration` and run it again to change the voice. Check that the speech plan allows the use
   before posting.
 - **The music** is made of sine waves by `music.mjs`. No recording and no sample is used.
+- **The opening** (`opening`) is a one-minute film with no voice, cut to its own music. `node opening.mjs
+  ../../artifacts/takes` composes the music (a drum machine, short slices with silences between them, and a break
+  where every instrument plays the same figure) and writes `src/opening.json`, the times `Opening.tsx` cuts on.
+  It also uses the Uno Chefs screenshots in `presentation/assets/`. It dims instead of strobing; keep it that way.
 - A new take changes times. The shots (`a`, `b` in seconds) are in `videos/src/Movie.tsx` and `Shorts.tsx`.
 - `takes.sh code` makes a small folder `~/unico-demo` for the editor to open, so the title bar shows a neutral path.
 
