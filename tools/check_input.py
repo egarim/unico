@@ -20,7 +20,7 @@ t=buf.decode('utf8','replace')
 m=re.findall(r'\x1b\]52;c;([A-Za-z0-9+/=]*)\x07', t)
 ok = '\x1b[?1003h' in t and '\x1b[?2004h' in t and [base64.b64decode(x).decode() for x in m] == ['one']
 alive = os.waitpid(pid, os.WNOHANG) == (0, 0)
-os.write(fd, b'\x03\x03'); pump(3)
+os.write(fd, b'\x03'); pump(0.2); os.write(fd, b'\x03'); pump(10)
 ended = os.waitpid(pid, os.WNOHANG)[0] == pid
 if not ended: os.kill(pid, 9)
 print('paste and copy:', ok, '| alive after one Ctrl+C:', alive, '| ended after two:', ended)
