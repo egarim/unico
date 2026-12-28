@@ -19,8 +19,8 @@ Made by `node script.mjs` from the films. The voice in the rendered films is a c
 
 | Film | Length | Say |
 | --- | --- | --- |
-| short-ssh.mp4 | 0:31 | This server has no screen. Log in with SSH, start your Uno app, and use it. With the mouse. |
-| short-code.mp4 | 0:18 | This code editor runs in a terminal. It is an Uno Platform app. Ordinary WinUI code, drawn with characters. |
-| short-line.mp4 | 0:14 | One line turns an Uno app into a terminal app. UseConsole. The stock controls just work. |
-| short-agent.mp4 | 0:16 | Coding agents live in the terminal. Now your Uno app can live there too. |
-| short-paint.mp4 | 0:31 | Every one of these pictures is a WinUI visual tree, painted in a terminal. This is El Salvador, in characters. |
+| short-ssh.mp4 | 0:29 | Uno Platform lets you write one app in C# and run it on Windows, the web, phones and the desktop. Unico adds one more place: the terminal. So this works. A Linux server with no screen. Log in with SSH, start your app, and use it. Mouse included. |
+| short-code.mp4 | 0:22 | This is a code editor running inside a terminal. It was not written for the terminal. It is an Uno Platform app: ordinary WinUI code, the kind that makes Windows, web and phone apps. Unico, a free add-on, draws it with characters instead of pixels. |
+| short-line.mp4 | 0:27 | Uno Platform runs one C# app on Windows, the web, phones and the desktop. Unico adds the terminal. Add the package, then one line in your startup code: UseConsole. Buttons, sliders, text boxes and lists show up, drawn with characters. No rewrite. |
+| short-agent.mp4 | 0:24 | Coding agents and developer tools live in the terminal. Apps built with Uno Platform, the C# toolkit for Windows, web and phones, could not go there. With Unico, they can. This agent screen is a normal Uno app, drawn with characters. It is a scripted demo, to show the idea. |
+| short-paint.mp4 | 0:31 | A terminal can only show characters. These paintings of El Salvador come from an Uno Platform app, ordinary WinUI code, running in one. Unico turns everything the app draws into colored characters. If it can paint this, it can show your app. |

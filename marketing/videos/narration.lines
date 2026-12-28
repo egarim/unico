@@ -6,8 +6,8 @@ m5|And it grew. This is a code editor: a file tree, tabs, and syntax colours. Ab
 m6|Now the part we like most. This Linux server has no screen, and no display. Log in with S S H. Start the app. And there it is. Click a file. Scroll. Type. You can S S H into your Uno app.
 m7|How does it work? Uno already separates what to draw from how to draw it. Unico is one more way to draw. Text becomes characters. A fill becomes a background colour. A border becomes box lines. And a picture becomes half blocks.
 m8|Years ago, Miguel de Icaza showed with gooey dot C S that dot net belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.
-s-ssh|This server has no screen. Log in with S S H, start your Uno app, and use it. With the mouse.
-s-code|This code editor runs in a terminal. It is an Uno Platform app. Ordinary WinUI code, drawn with characters.
-s-line|One line turns an Uno app into a terminal app. Use Console. The stock controls just work.
-s-agent|Coding agents live in the terminal. Now your Uno app can live there too.
-s-paint|Every one of these pictures is a WinUI visual tree, painted in a terminal. This is El Salvador, in characters.
+s-ssh|Uno Platform lets you write one app in C sharp and run it on Windows, the web, phones and the desktop. Unico adds one more place: the terminal. So this works. A Linux server with no screen. Log in with S S H, start your app, and use it. Mouse included.
+s-code|This is a code editor running inside a terminal. It was not written for the terminal. It is an Uno Platform app: ordinary WinUI code, the kind that makes Windows, web and phone apps. Unico, a free add-on, draws it with characters instead of pixels.
+s-line|Uno Platform runs one C sharp app on Windows, the web, phones and the desktop. Unico adds the terminal. Add the package, then one line in your startup code: Use Console. Buttons, sliders, text boxes and lists show up, drawn with characters. No rewrite.
+s-agent|Coding agents and developer tools live in the terminal. Apps built with Uno Platform, the C sharp toolkit for Windows, web and phones, could not go there. With Unico, they can. This agent screen is a normal Uno app, drawn with characters. It is a scripted demo, to show the idea.
+s-paint|A terminal can only show characters. These paintings of El Salvador come from an Uno Platform app, ordinary WinUI code, running in one. Unico turns everything the app draws into colored characters. If it can paint this, it can show your app.
