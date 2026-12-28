@@ -20,7 +20,7 @@ En cada descripción: *Versión preliminar. Teclas y ratón guionizados, salida 
 > Las apps de terminal volvieron. Ahí viven los agentes de código.
 > En estas vacaciones me pregunté: ¿y si una app de Uno Platform pudiera correr ahí también?
 >
-> Unico: una cabeza de consola para Uno. Una línea, `.UseConsole()`.
+> Unico: un proyecto principal de consola para Uno. Una línea, `.UseConsole()`.
 > La misma app, dibujada con caracteres. Y sí: puedes entrar por SSH.
 >
 > Versión preliminar, código abierto.
@@ -34,7 +34,7 @@ En cada descripción: *Versión preliminar. Teclas y ratón guionizados, salida 
 > otra vez. En estas vacaciones probé algo. ¿Y si una app de Uno Platform, con el mismo XAML y los mismos
 > controles, se pudiera dibujar en una terminal?
 >
-> Se puede. Unico es una cabeza de consola para Uno Platform:
+> Se puede. Unico es un proyecto principal de consola para Uno Platform:
 >
 > - una línea en el host builder: `.UseConsole()`
 > - controles estándar de WinUI, con teclado y ratón

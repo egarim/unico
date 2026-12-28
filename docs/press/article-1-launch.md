@@ -53,18 +53,14 @@ mouse click and a key press.
 
 ## A conversation from 25 years ago
 
-About 25 years ago I was building web applications with the first versions of Ajax. Web apps were slow then: every
-click was a postback, and the whole page came back and was drawn again. In banking, the field I was working in, we
-were competing with console applications, and those drew a full screen at once.
+About 25 years ago I was building web applications with the first versions of Ajax. They were slow to draw and
+refresh, with postbacks everywhere. In banking, where I worked, we were competing with console applications that drew
+instantly.
 
 Someone told me then: you are never going to win against a dumb terminal on an AS/400.
 
-They had a point. A screen of text is small, and sending and drawing it costs almost nothing. What the terminal
-could not have was a modern toolkit: you gave up your controls, your layout and your code to get that speed.
-
-That is the part that has changed. With Unico the app is still an Uno Platform app, with XAML, data binding and
-stock WinUI controls, and what reaches the screen is text. So I no longer have to win against the dumb terminal. The
-same app can be one.
+Now the same app can be drawn extremely fast as text. So I no longer have to win against the dumb terminal. The app
+can be one.
 
 ## Where it comes from
 
