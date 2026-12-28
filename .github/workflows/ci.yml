@@ -120,6 +120,14 @@ jobs:
           grep -q "\[x\] Remember me" gallery.txt
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --check-glyphs
 
+      - name: A real Windows console takes keys, the mouse and Ctrl+C
+        if: runner.os == 'Windows'
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          pip install pywinpty
+          python tools/check_windows.py
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
     needs: [build, platforms]

@@ -40,13 +40,15 @@ public static class Terminal
 	private static TextWriter Out = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false), 1 << 16);
 	private static FileStream? _log;
 	private static int _left;
+	private static bool _windows;   // on a real Windows console, with a screen buffer of our own
 
 	private static void Enter()
 	{
-		KeepScreen();
+		if (OperatingSystem.IsWindows() && WindowsConsole.Enter() is { } screen) { Out = new StreamWriter(screen, new System.Text.UTF8Encoding(false), 1 << 16); _windows = true; }
+		else KeepScreen();
 		// Alternate screen, no cursor; mouse reports: clicks (1000), every move (1003), in the "SGR" format (1006);
 		// and pasted text marked as such (2004), so that a line break in it is not taken for the Enter key.
-		Out.Write("\e[?1049h\e[?25l" + (OperatingSystem.IsWindows() ? "" : "\e[?1000h\e[?1003h\e[?1006h\e[?2004h")); Out.Flush();
+		Out.Write("\e[?1049h\e[?25l" + (OperatingSystem.IsWindows() && !_windows ? "" : "\e[?1000h\e[?1003h\e[?1006h\e[?2004h")); Out.Flush();
 		AppDomain.CurrentDomain.ProcessExit += (_, _) => Leave();
 		Console.CancelKeyPress += (_, _) => Leave();
 		// A crash does not run ProcessExit: give the terminal back first, so the error can be read.
@@ -70,6 +72,7 @@ public static class Terminal
 			catch (IOException) { }
 		}
 		Out.Flush();
+		if (_windows) WindowsConsole.Leave();
 	}
 
 	/// <summary>
@@ -77,7 +80,7 @@ public static class Terminal
 	/// screen. It goes to a file instead, and <see cref="Leave"/> shows it afterwards; UNICO_LOG names the file to
 	/// keep it, for example to follow it from another terminal.
 	/// </summary>
-	// ponytail: not on Windows. There only Console.SetOut would work, and a logger made before UseConsole keeps the old writer.
+	// Not on Windows: there the app draws on a screen buffer of its own instead (see WindowsConsole).
 	private static void KeepScreen()
 	{
 		if (OperatingSystem.IsWindows()) return;
@@ -114,7 +117,8 @@ public static class Terminal
 	{
 		if (!Active || Dump) return;
 		Enter();
-		new Thread(ConsoleKeyboard.Instance.ReadLoop) { IsBackground = true }.Start();
+		var keys = ConsoleKeyboard.Instance;
+		new Thread(_windows ? () => WindowsConsole.ReadLoop(new VtInput(keys.Key, ConsoleMouse.Instance.Send, keys.Pasted)) : keys.ReadLoop) { IsBackground = true }.Start();
 		// ponytail: polls the size four times a second; SIGWINCH would be exact but is not portable to Windows.
 		_resize = new Timer(_ =>
 		{
