@@ -7,19 +7,19 @@ runs on Windows, macOS, Linux, the web and phones, drawn in a terminal with char
 
 ## Watch it
 
-[![Unico: your Uno Platform app, in a terminal (2 minutes)](https://img.youtube.com/vi/3m8QnIQP3cQ/hqdefault.jpg)](https://youtu.be/3m8QnIQP3cQ)
+[![Unico: your Uno Platform app, in a terminal (2 minutes)](https://img.youtube.com/vi/1o--Gknvck4/hqdefault.jpg)](https://youtu.be/1o--Gknvck4)
 
 | Film | |
 | --- | --- |
-| [Unico in two minutes](https://youtu.be/3m8QnIQP3cQ) | What it is, what it does, how it works. Start here. |
+| [Unico in two minutes](https://youtu.be/1o--Gknvck4) | What it is, what it does, how it works. Start here. |
 | [The opening](https://youtu.be/LdA013obAE4) | One minute, no words, cut to its own music. [Upright](https://youtube.com/shorts/Gd1-uEgyQ5w) for phones. |
 | [You can SSH into your Uno app](https://youtube.com/shorts/qLrzDqROWfw) | A server with no screen, a real SSH session, the mouse. |
 | [A code editor in a terminal](https://youtube.com/shorts/FmmqT6Y_orE) | Ordinary WinUI code, drawn with characters. |
-| [One line: UseConsole()](https://youtube.com/shorts/Ntw3zSjdNks) | The package, the line, the stock controls. |
+| [One line: UseConsole()](https://youtube.com/shorts/bGGPJCBOwkc) | The package, the line, the stock controls. |
 | [Agents live in the terminal](https://youtube.com/shorts/z38DIaZyeNY) | An agent screen that is a normal Uno app. |
 | [El Salvador, painted in a terminal](https://youtube.com/shorts/iG-j66hnGWY) | Four paintings from one XAML app. |
 
-All of them in one place: the [Unico playlist](https://www.youtube.com/playlist?list=PLIGkn5WKAdLw). Everything on screen in the films is real terminal output. Articles and posts: [docs/press](docs/press/README.md).
+All of them in one place: the [Unico playlist](https://www.youtube.com/playlist?list=PLIGkn5WKAdLw). En español: the same films in Spanish, in the [Unico (Español) playlist](https://www.youtube.com/playlist?list=PLIcuD-TzQVaY). Everything on screen in the films is real terminal output. Articles and posts: [docs/press](docs/press/README.md).
 
 **You can SSH into your Uno app.** A terminal goes where a window cannot: log in to a Linux server with no screen,
 start the app, and use it with the keyboard and the mouse. Every change is tested that way

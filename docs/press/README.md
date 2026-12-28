@@ -20,14 +20,26 @@ sent. The order and the words for each post are in [posts.md](posts.md).
 | Film | Address |
 | --- | --- |
 | All of them (playlist) | https://www.youtube.com/playlist?list=PLIGkn5WKAdLw |
-| The movie, 1:55 | https://youtu.be/3m8QnIQP3cQ |
+| The movie, 1:54 | https://youtu.be/1o--Gknvck4 |
 | The opening, 1:04 | https://youtu.be/LdA013obAE4 |
 | The opening, upright | https://youtube.com/shorts/Gd1-uEgyQ5w |
 | SSH into your Uno app | https://youtube.com/shorts/qLrzDqROWfw |
 | A code editor in a terminal | https://youtube.com/shorts/FmmqT6Y_orE |
-| One line: UseConsole() | https://youtube.com/shorts/Ntw3zSjdNks |
+| One line: UseConsole() | https://youtube.com/shorts/bGGPJCBOwkc |
 | Agents live in the terminal | https://youtube.com/shorts/z38DIaZyeNY |
 | El Salvador, painted in a terminal | https://youtube.com/shorts/iG-j66hnGWY |
+
+In Spanish (the opening has no words and is shared):
+
+| Film | Address |
+| --- | --- |
+| All of them (playlist) | https://www.youtube.com/playlist?list=PLIcuD-TzQVaY |
+| The movie, 2:05 | https://youtu.be/Bzbg9KWqKPo |
+| SSH into your Uno app | https://youtube.com/shorts/CyhnC0ZBI3c |
+| A code editor in a terminal | https://youtube.com/shorts/5TYMnaB6YmE |
+| One line: UseConsole() | https://youtube.com/shorts/mlmCvR7z-VI |
+| Agents live in the terminal | https://youtube.com/shorts/G_gc42oWxmE |
+| El Salvador, painted in a terminal | https://youtube.com/shorts/S3uuYy0AWPo |
 
 **When you write your own text**, keep these true:
 
