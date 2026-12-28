@@ -1,5 +1,5 @@
 m1|Terminal apps are back. Coding agents live there now. So over the holidays, we asked a question. What if an Uno Platform app could run there too?
-m2|This is Unico. An Uno app has a head for every platform: Windows, the web, phones, the desktop. Unico is one more head, for the terminal. One line in your host builder. Use Console. Same app, same controls, same code. Drawn with characters instead of pixels.
+m2|This is Unico. An Uno app has a head for every platform: Windows, the web, phones, the desktop. Unico is one more head, for the terminal. One line in your host builder. Yooz Console. Same app, same controls, same code. Drawn with characters instead of pixels.
 m3|These are stock WinUI controls. A button, a check box, a slider, a text box. In a terminal. They work with the keyboard, and with the mouse.
 m4|It started with apps like this one. An interface for a coding agent, in the place where agents already work.
 m5|And it grew. This is a code editor: a file tree, tabs, and syntax colours. About three hundred lines of ordinary WinUI code.
@@ -8,6 +8,6 @@ m7|How does it work? Uno already separates what to draw from how to draw it. Uni
 m8|Years ago, Miguel de Icaza showed with gooey dot C S that dot net belongs in the terminal. Unico is a holiday experiment in that spirit. It is an early preview, it is open source, and it is on NuGet today.
 s-ssh|Uno Platform lets you write one app in C sharp and run it on Windows, the web, phones and the desktop. Unico adds one more place: the terminal. So this works. A Linux server with no screen. Log in with S S H, start your app, and use it. Mouse included.
 s-code|This is a code editor running inside a terminal. It was not written for the terminal. It is an Uno Platform app: ordinary WinUI code, the kind that makes Windows, web and phone apps. Unico, a free add-on, draws it with characters instead of pixels.
-s-line|Uno Platform runs one C sharp app on Windows, the web, phones and the desktop. Unico adds the terminal. Add the package, then one line in your startup code: Use Console. Buttons, sliders, text boxes and lists show up, drawn with characters. No rewrite.
+s-line|Uno Platform runs one C sharp app on Windows, the web, phones and the desktop. Unico adds the terminal. Add the package, then one line in your startup code: Yooz Console. Buttons, sliders, text boxes and lists show up, drawn with characters. No rewrite.
 s-agent|Coding agents and developer tools live in the terminal. Apps built with Uno Platform, the C sharp toolkit for Windows, web and phones, could not go there. With Unico, they can. This agent screen is a normal Uno app, drawn with characters. Same XAML, same controls, right where your tools already are.
 s-paint|A terminal can only show characters. These paintings of El Salvador come from an Uno Platform app, ordinary WinUI code, running in one. Unico turns everything the app draws into colored characters. If it can paint this, it can show your app.

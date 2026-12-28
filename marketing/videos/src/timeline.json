@@ -1,4 +1,5 @@
 {
+ "lang": "en",
  "takes": {
   "agent": {
    "film": 23
@@ -26,7 +27,7 @@
   },
   "m2": {
    "text": "This is Unico. An Uno app has a head for every platform: Windows, the web, phones, the desktop. Unico is one more head, for the terminal. One line in your host builder. UseConsole. Same app, same controls, same code. Drawn with characters instead of pixels.",
-   "len": 15.185875
+   "len": 13.32825
   },
   "m3": {
    "text": "These are stock WinUI controls. A button, a check box, a slider, a text box. In a terminal. They work with the keyboard, and with the mouse.",
@@ -62,7 +63,7 @@
   },
   "s-line": {
    "text": "Uno Platform runs one C# app on Windows, the web, phones and the desktop. Unico adds the terminal. Add the package, then one line in your startup code: UseConsole. Buttons, sliders, text boxes and lists show up, drawn with characters. No rewrite.",
-   "len": 17.740042
+   "len": 14.860792
   },
   "s-agent": {
    "text": "Coding agents and developer tools live in the terminal. Apps built with Uno Platform, the C# toolkit for Windows, web and phones, could not go there. With Unico, they can. This agent screen is a normal Uno app, drawn with characters. Same XAML, same controls, right where your tools already are.",
