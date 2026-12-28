@@ -1,0 +1,48 @@
+name: follow uno
+
+# Unico is built against one exact Uno version. Once a week this looks for a newer one. If there is one, it puts
+# the change on a branch, runs the whole CI there (all the checks, on three systems), and opens an issue that says
+# where to look. Nothing is merged or published from here.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # push the branch
+  actions: write    # start ci.yml on it
+  issues: write
+
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Try the newest Uno
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          have=$(sed -n 's:.*<UnoVersion>\(.*\)</UnoVersion>.*:\1:p' Directory.Build.props)
+          new=$(curl -fsS https://api.nuget.org/v3-flatcontainer/uno.winui/index.json | jq -r '[.versions[] | select(test("-") | not)] | last')
+          echo "have $have, newest $new"
+          # The answer of a web service goes into a file and a branch name: take nothing but a plain version.
+          [[ "$new" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || { echo "not a version: $new"; exit 1; }
+          [[ "$have" == "$new" ]] && exit 0
+          branch="uno-$new"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then echo "$branch was tried already"; exit 0; fi
+
+          sed -i "s:<UnoVersion>.*</UnoVersion>:<UnoVersion>$new</UnoVersion>:" Directory.Build.props
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "Uno $new"
+          git push origin "$branch"
+          gh workflow run ci.yml --ref "$branch"
+
+          gh issue create --title "Uno $new is out" --body "Unico is built against Uno $have. Branch \`$branch\` has the one-line change to $new, and CI is running on it:
+          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/ci.yml?query=branch%3A$branch
+
+          **Green:** open a pull request from the branch ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch?expand=1), change the version where the README names it, merge, and release.
+
+          **Red:** Uno changed an internal interface the host uses. The build errors say which one."
