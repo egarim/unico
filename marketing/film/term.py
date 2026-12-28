@@ -78,4 +78,5 @@ for line in open(log):
                 wide = 0x1100 <= o <= 0x115F or 0x2E80 <= o <= 0xA4CF or 0xAC00 <= o <= 0xD7A3 or 0xF900 <= o <= 0xFAFF or 0xFF00 <= o <= 0xFF60 or 0x1F1E6 <= o <= 0x1FAFF or o >= 0x20000
                 if wide and c < cols: scr[r][c] = [0, fg, bg]; c += 1
     snap(int(ms))
+last = -100; snap(int(ms))   # the last piece always shows, even when it came right after the one before
 print(n, "frames ->", out)

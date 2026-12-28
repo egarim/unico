@@ -138,7 +138,8 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 		var d = Dev(rect);
 		var inverse = Matrix4x4.Identity;
 		if (gradient is not null && !Matrix4x4.Invert(_m, out inverse)) gradient = null;
-		if (_hole is { } hole) { Frame(d, hole, color, round: true); return; }
+		// A faint ring around a box is its shadow: a terminal has no shadows, and a frame there would look like a border.
+		if (_hole is { } hole) { if (color.A >= 64) Frame(d, hole, color, round: true); return; }
 		if (d.Width < W / 2 && d.Height >= H / 2)
 		{
 			// A thin, tall bar is a text caret: show it as a block cursor on the cell it sits before.
@@ -331,8 +332,13 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 				ref var cell = ref CellGrid.At(c, r);
 				if (cell.Ch is >= '\u2800' and <= '\u28FF') dots |= cell.Ch - 0x2800;   // another part of the same icon
 				cell.Ch = (char)(0x2800 | dots); cell.Fg = Over(color, cell.Bg); cell.Attr = 0;
+				// ponytail: dots are thin, so an icon close to its background in brightness (dark on a dark bar) cannot
+				// be seen at all. It takes the opposite brightness instead of the colour the app asked for.
+				if (Math.Abs(Luma(cell.Fg) - Luma(cell.Bg)) < 60) cell.Fg = Luma(cell.Bg) < 128 ? Color.FromArgb(255, 230, 230, 235) : Color.FromArgb(255, 40, 40, 46);
 			}
 	}
+
+	private static int Luma(Color c) => (c.R * 3 + c.G * 6 + c.B) / 10;
 
 	public void StrokePath(IGeometry geometry, Color color, float strokeWidth, StrokeJoin join = StrokeJoin.Miter) => Miss("StrokePath");
 	public void DrawShadow(IGeometry silhouette, Color color, float sigmaX, float sigmaY, bool additive) { }
@@ -355,7 +361,7 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 			int tx = (int)Math.Floor(p.X - x), ty = (int)Math.Floor(p.Y - y);
 			if (tx < 0 || ty < 0 || tx >= tex.PixelWidth || ty >= tex.PixelHeight) return null;
 			var i = (ty * tex.PixelWidth + tx) * 4;
-			return px[i + 3] < 8 ? null : Color.FromArgb(255, px[i + 2], px[i + 1], px[i]);
+			return px[i + 3] < 8 ? null : Color.FromArgb(px[i + 3], px[i + 2], px[i + 1], px[i]);   // still premultiplied
 		}
 
 		for (var r = Math.Max(0, (int)Math.Floor(d.Top / H)); r < Math.Min(CellGrid.Rows, (int)Math.Ceiling(d.Bottom / H)); r++)
@@ -365,7 +371,10 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 				Color? top = Sample(c * W + W / 2, r * H + H / 4), bottom = Sample(c * W + W / 2, r * H + 3 * H / 4);
 				if (top is null && bottom is null) continue;
 				ref var cell = ref CellGrid.At(c, r);
-				cell.Ch = '▀'; cell.Fg = top ?? cell.Bg; cell.Bg = bottom ?? cell.Bg;
+				// A half-transparent pixel (a chart's faint track) is mixed with what is behind it, not shown as near black.
+				Color Mix(Color? s, Color under) => s is not { } v ? under : Color.FromArgb(255, (byte)Math.Min(255, v.R + under.R * (255 - v.A) / 255), (byte)Math.Min(255, v.G + under.G * (255 - v.A) / 255), (byte)Math.Min(255, v.B + under.B * (255 - v.A) / 255));
+				var under = cell.Bg;
+				cell.Ch = '▀'; cell.Fg = Mix(top, under); cell.Bg = Mix(bottom, under);
 			}
 	}
 	public void DrawImageTiled(ITexture texture, in Rect destination, EdgeExtend extendX, EdgeExtend extendY, float opacity = 1f) => Miss("DrawImageTiled");

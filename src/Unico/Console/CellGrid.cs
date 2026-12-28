@@ -37,7 +37,15 @@ public static class CellGrid
 		Array.Fill(Cells, new Cell { Ch = ' ', Fg = DefaultFg, Bg = bg });
 	}
 
-	public static ref Cell At(int col, int row) => ref Cells[row * Cols + col];
+	/// <summary>UNICO_TRACE=col,row writes, to the app's log, which drawing calls touched that cell: for finding out why it looks wrong.</summary>
+	private static readonly int[]? Trace = Environment.GetEnvironmentVariable("UNICO_TRACE")?.Split(',').Select(int.Parse).ToArray();
+
+	public static ref Cell At(int col, int row)
+	{
+		if (Trace is [var tc, var tr] && tc == col && tr == row)
+			Console.Error.WriteLine("trace: " + string.Join(" < ", new System.Diagnostics.StackTrace(1).GetFrames().Take(4).Select(f => f.GetMethod()?.Name)) + Environment.NewLine + $"  cell was {(int)Cells[row * Cols + col].Ch:x} fg {Cells[row * Cols + col].Fg} bg {Cells[row * Cols + col].Bg}");
+		return ref Cells[row * Cols + col];
+	}
 
 	/// <summary>Writes only the rows that changed since the last flush, as 24-bit ANSI.</summary>
 	/// <summary>Pixel mode: a BGRA picture becomes half blocks, the upper pixel as the character's colour and the lower as its background.</summary>
@@ -53,6 +61,7 @@ public static class CellGrid
 	public static void Flush(TextWriter o)
 	{
 		var full = _shown.Length != Cells.Length;
+		if (Trace is [var tc, var tr] && tc < Cols && tr < Rows) Console.Error.WriteLine($"trace: shown as {(int)At(tc, tr).Ch:x} fg {At(tc, tr).Fg} bg {At(tc, tr).Bg}");
 		var sb = new StringBuilder();
 		for (var r = 0; r < Rows; r++)
 		{

@@ -172,8 +172,11 @@ the name `Uno.UI.Runtime.Headless` instead; it is now simply `Unico.dll`.
 [Uno Chefs](https://github.com/unoplatform/uno.chefs), Uno's own sample with Material styles, navigation and
 images, runs in the terminal with one package reference and one line (`.UseConsole(c => c.When(() =>
 args.Contains("--console")))`): welcome, login, home, recipe, search, favorites and the profile panel all draw and
-answer the mouse and keyboard. What does not work there: charts and maps (they draw with Skia directly), drop
-shadows, and icon fonts other than Segoe's (they show as ▫).
+answer the mouse and keyboard, and so do the recipe tabs, the nutrition chart and the step-by-step cooking page.
+What does not work there: video, maps, drop shadows, and icon fonts other than Segoe's (they show as ▫).
+
+`UNICO_TRACE=col,row` writes, to the log, every drawing call that touches that cell and what the cell ends up as:
+the way to find out why something looks wrong.
 
 `tools/shot.py` is how that was looked at: it runs any terminal app in a pseudo-terminal, sends keys and clicks,
 and saves pictures of the screen.
