@@ -41,3 +41,13 @@ Needs .NET 10, Python with Pillow, ffmpeg, Node, and Docker for the SSH take.
 
 Remotion is free for people and companies of up to three; larger companies need a licence.
 The words to post with each film are in [docs/press](../docs/press/README.md).
+
+## The presentation
+
+`presentation/index.html` is a scrolling presentation for showing Unico in person: one page, no dependencies, works
+offline. Down or Space goes to the next step, Up goes back, N shows speaker notes, F is full screen. Scenes marked
+LIVE name a launcher to run next to it (`1-gallery`, `4-chefs`, ...): small `.cmd` files that live with the demo
+folder on the presenting computer, not in this repository.
+
+Its films and pictures are in `presentation/assets/`, which git ignores: the take films from `artifacts/takes`
+(`gallery.mp4` cropped to its content), and screenshots of Uno Chefs taken with `tools/shot.py`.
