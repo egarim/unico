@@ -50,7 +50,6 @@ export const Window = ({ title, shots, w, h, fill, style }: { title: string; sho
 export type Name = keyof typeof timeline.narration;
 export const said = (n: Name) => timeline.narration[n].len;
 export const Narrator = ({ say }: { say: Name }) => <Audio src={staticFile(`narration/${say}.wav`)} />;
-export const Music = ({ volume = 0.16 }: { volume?: number }) => <Audio src={staticFile('music-warm.wav')} volume={volume} />;
 
 /** The narrator's words, a sentence at a time, each for its share of the line's length. */
 export const Words = ({ say, size, style }: { say: Name; size: number; style?: CSSProperties }) => {

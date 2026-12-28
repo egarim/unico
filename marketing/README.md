@@ -5,7 +5,7 @@ Marketing only; nothing here ships with the package. Takes and films are too big
 
 ```bash
 marketing/film/takes.sh                 # all takes into artifacts/takes, or name some: takes.sh code ssh
-cd marketing/videos && npm ci && node music.mjs ../../artifacts/takes
+cd marketing/videos && npm ci && node opening.mjs ../../artifacts/takes
 python3 ../film/voice.py ../../artifacts/takes/narration < narration.lines
 ./render.sh                             # all films into artifacts/films, or name some: ./render.sh movie short-ssh
 ./render.sh stills movie@300            # one picture of a film, to check a change quickly
@@ -35,7 +35,9 @@ Needs .NET 10, Python with Pillow, ffmpeg, Node, and Docker for the SSH take.
   read at run time and never shown). Without it, it uses the Mac's own voice, which is fine for timing. Delete
   `artifacts/takes/narration` and run it again to change the voice. Check that the speech plan allows the use
   before posting.
-- **The music** is made of sine waves by `music.mjs`. No recording and no sample is used.
+- **The music** is one song, computed by `opening.mjs`: the song itself, a soft version of the same chords for under
+  the voice, and its groove alone. The films start on the song, drop to the soft version while someone speaks, and end
+  on the song's last bar. No recording and no sample is used.
 - **The opening** (`opening`) is a one-minute film with no voice, cut to its own music. `node opening.mjs
   ../../artifacts/takes` composes the music (a drum machine, short slices with silences between them, and a break
   where every instrument plays the same figure) and writes `src/opening.json`, the times `Opening.tsx` cuts on.

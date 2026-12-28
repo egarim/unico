@@ -56,17 +56,26 @@ const scenes: Scene[] = [
   { say: 'm7', node: () => <How /> },
   { say: 'm8', node: len => <Roots len={len} /> },
 ];
+// Scenes change on the song's grid where it is heard: the first one lasts whole bars, and the end card starts on a bar line.
+const bars = (s: number) => Math.ceil(s / opening.bar - 0.001) * opening.bar;
 const lengths = scenes.map(s => Math.max(said(s.say), s.shots ? seconds(s.shots) : 0) + 0.9);
+lengths[0] = bars(lengths[0]!); lengths[lengths.length - 1]! += bars(lengths.reduce((a, b) => a + b, 0)) - lengths.reduce((a, b) => a + b, 0);
 const END = 5;
 export const movieSeconds = lengths.reduce((a, b) => a + b, 0) + END;
 /** For script.mjs: when each line is said. */
 export const movieScript = scenes.map((s, i) => ({ say: s.say, at: lengths.slice(0, i).reduce((a, b) => a + b, 0) }));
 
-/** The opening film's music under the first scene and the end card, the soft piece in between. */
-const Sound = () => { const first = lengths[0]!, last = movieSeconds - END, sec = (f: number) => f / FPS;
-  return <><Sequence durationInFrames={frames(first + 0.6)}><Audio src={staticFile('music-opening.wav')} volume={f => 0.22 * (1 - at(sec(f), first - 0.4, 1))} /></Sequence>
-    <Sequence from={frames(first - 0.3)} durationInFrames={frames(last - first + 0.8)}><Audio src={staticFile('music-warm.wav')} volume={f => 0.16 * at(sec(f), 0, 1) * (1 - at(sec(f), last - first - 0.2, 0.9))} /></Sequence>
-    <Sequence from={frames(last)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(30 * opening.bar)} volume={0.35} /></Sequence></>; };
+// The voice is about 15 dB above the soft version at these volumes (measured with ffmpeg volumedetect); keep it near that.
+/** One song all through: its opening, then the same chords played softly under the voice, then its build and its ending.
+ * The three files share one grid, so each is played from the place the film has reached. Between scenes the groove comes through for a moment. */
+const Sound = () => { const bar = opening.bar, soft = 4 * bar, last = movieSeconds - END, sec = (f: number) => f / FPS;
+  const cuts = lengths.slice(0, -1).map((_, i) => lengths.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  return <><Sequence durationInFrames={frames(soft)}><Audio src={staticFile('music-opening.wav')} volume={0.16} /></Sequence>
+    <Sequence from={frames(soft)} durationInFrames={frames(last - soft)}>
+      <Audio src={staticFile('music-under.wav')} startFrom={frames(soft)} volume={f => 0.2 * (1 - at(sec(f), last - soft - 2 * bar, 2 * bar))} />
+      <Audio src={staticFile('music-groove.wav')} startFrom={frames(soft)} volume={f => 0.2 * Math.max(0, ...cuts.map(c => 1 - Math.abs(soft + sec(f) - c) / 0.8))} /></Sequence>
+    <Sequence from={frames(last - 2 * bar)} durationInFrames={frames(2 * bar)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(26 * bar)} volume={f => 0.1 + 0.4 * at(sec(f), 2 * bar - 0.6, 0.6)} /></Sequence>
+    <Sequence from={frames(last)}><Audio src={staticFile('music-opening.wav')} startFrom={frames(31 * bar)} volume={0.7} /></Sequence></>; };
 export const Movie = () => { let t = 0;
   return <AbsoluteFill style={{ background: C.bg }}><Sound />
     {scenes.map((s, i) => { const from = t, len = lengths[i]!; t += len; return <Sequence key={s.say} from={frames(from)} durationInFrames={frames(len)}>
