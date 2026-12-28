@@ -19,6 +19,7 @@ sent. The order and the words for each post are in [posts.md](posts.md).
 
 | Film | Address |
 | --- | --- |
+| All of them (playlist) | https://www.youtube.com/playlist?list=PLIGkn5WKAdLw |
 | The movie, 1:55 | https://youtu.be/3m8QnIQP3cQ |
 | The opening, 1:04 | https://youtu.be/LdA013obAE4 |
 | The opening, upright | https://youtube.com/shorts/Gd1-uEgyQ5w |

@@ -19,7 +19,7 @@ runs on Windows, macOS, Linux, the web and phones, drawn in a terminal with char
 | [Agents live in the terminal](https://youtube.com/shorts/z38DIaZyeNY) | An agent screen that is a normal Uno app. |
 | [El Salvador, painted in a terminal](https://youtube.com/shorts/iG-j66hnGWY) | Four paintings from one XAML app. |
 
-Everything on screen in the films is real terminal output. Articles and posts: [docs/press](docs/press/README.md).
+All of them in one place: the [Unico playlist](https://www.youtube.com/playlist?list=PLIGkn5WKAdLw). Everything on screen in the films is real terminal output. Articles and posts: [docs/press](docs/press/README.md).
 
 **You can SSH into your Uno app.** A terminal goes where a window cannot: log in to a Linux server with no screen,
 start the app, and use it with the keyboard and the mouse. Every change is tested that way
