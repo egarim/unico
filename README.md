@@ -162,7 +162,9 @@ Segoe icon font become ordinary ones (✕ ⚙ ⌕). Letter spacing never splits 
 
 Whatever the app prints while it runs (log lines, `Console.WriteLine`) is kept off the screen and shown after it
 exits; `UNICO_LOG=file` keeps it in a file instead, to follow from another terminal. A crash gives the terminal
-back before the error is printed. (Not on Windows yet.)
+back before the error is printed. On Windows the app draws on a console screen buffer of its own, so that
+output lands in the shell's buffer and is there after exit; keys, the mouse and paste work in Windows Terminal
+and the classic console (checked in CI on a real console; not on a Windows desktop by hand).
 
 Drop-downs, menus, tool tips and dialogs open over the page as boxes with a frame; their see-through "acrylic"
 background becomes a solid colour. Rows of lists, drop-downs and menus are one line each. `dotnet run --project
@@ -178,7 +180,7 @@ Colours are 24-bit. Apple's Terminal gets the 256-colour palette and the Linux t
 themselves; `UNICO_COLORS=256` (or `16`, or `24`) sets it by hand, for a terminal that shows wrong colours.
 
 Known limits: one text size; an emoji built from several code points (a flag, a family) is sent as one character,
-and a terminal that cannot join it shows its parts; no mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
+and a terminal that cannot join it shows its parts; a hairline border is framed only around boxes of three
 rows or more.
 
 **Pixel mode (experimental).** `UseConsole(c => c.Pixels())` lets Uno draw the app as it does in a window, with Skia,
