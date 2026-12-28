@@ -23,6 +23,7 @@ public static class UnicoHost
 		if (Environment.GetEnvironmentVariable("UNICO_TRACE") is not null)
 			AppDomain.CurrentDomain.FirstChanceException += (_, e) => Console.Error.WriteLine($"[unico] {e.Exception.GetType().Name}: {e.Exception.Message}\n{e.Exception.StackTrace?.Split('\n').FirstOrDefault()}");
 
+		if (args.Contains("--check-glyphs")) { Glyphs.Check(); Console.WriteLine("glyphs ok"); return; }
 		Terminal.Dump = args.Contains("--dump");
 		Terminal.PixelsPath = Arg("--pixels");
 		Terminal.RecordDir = Arg("--record");

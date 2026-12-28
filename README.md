@@ -141,10 +141,10 @@ Uno has a pluggable drawing backend. Unico supplies:
 
 What a terminal can show, it shows: bold, italic, underline and strikethrough, 24-bit colour, opacity (blended
 into the cell colour), linear and radial gradients (one colour per cell), images (two stacked pixels per cell),
-East Asian wide characters and emoji. The mouse works: click, drag and wheel. Pasted text arrives as typing.
+East Asian wide characters and emoji, including flags and joined ones (👩‍💻). The mouse works: click, drag and wheel. Pasted text arrives as typing.
 
-Known limits: one text size; an emoji built from several code points (a flag, a family) shows as its parts; no
-mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
+Known limits: one text size; an emoji built from several code points (a flag, a family) is sent as one character,
+and a terminal that cannot join it shows its parts; no mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
 rows or more.
 
 **The hack you should know about.** The host needs Uno interfaces that are internal. Unico is compiled against

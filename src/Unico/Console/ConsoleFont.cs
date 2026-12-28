@@ -9,8 +9,6 @@ namespace Unico;
 /// every glyph is exactly one cell wide and one cell tall. Layout then measures in cells, and the drawing
 /// session gets the characters back.
 /// </summary>
-// ponytail: one codepoint is one glyph. Emoji built from several codepoints (skin tones, families, flags) show
-// as their parts; that needs grapheme clustering.
 public sealed class ConsoleFont(byte attr) : IFont
 {
 	private static readonly ConsoleFont[] Styles = [new(0), new(Cell.Bold), new(Cell.Italic), new(Cell.Bold | Cell.Italic)];
@@ -20,13 +18,14 @@ public sealed class ConsoleFont(byte attr) : IFont
 	public GlyphRun Shape(ReadOnlySpan<char> text, TextDirection direction, bool enableLigatures = true)
 	{
 		var glyphs = new List<ushort>(text.Length); var advances = new List<float>(text.Length); var clusters = new List<int>(text.Length);
+		// One glyph for each thing a reader sees as one character: a flag, a family or a skin-toned hand is several
+		// code points, and so is a letter with a combining accent.
 		for (var i = 0; i < text.Length;)
 		{
-			var pair = char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]);
-			var cp = pair ? char.ConvertToUtf32(text[i], text[i + 1]) : text[i];
-			var glyph = GetGlyphIndex(cp);
+			var len = System.Globalization.StringInfo.GetNextTextElementLength(text[i..]);
+			var glyph = Glyphs.Id(text.Slice(i, len));
 			glyphs.Add(glyph); advances.Add(GetGlyphAdvance(glyph)); clusters.Add(i);
-			i += pair ? 2 : 1;
+			i += len;
 		}
 		return new GlyphRun(glyphs.ToArray(), new Vector2[glyphs.Count], advances.ToArray(), clusters.ToArray());
 	}
@@ -48,46 +47,76 @@ public sealed class ConsoleFont(byte attr) : IFont
 	public float? UnderlineThickness => 1;
 	public float? StrikeoutPosition => -4;
 	public float? StrikeoutThickness => 1;
-	public ushort GetGlyphIndex(int codepoint) => Glyphs.ZeroWidth(codepoint) ? ' ' : Glyphs.Id(codepoint);
+	public ushort GetGlyphIndex(int codepoint) => Glyphs.Id(char.ConvertFromUtf32(codepoint));
 	public bool ContainsGlyph(int codepoint) => true;
 	public float GetGlyphAdvance(ushort glyph) => glyph == ' ' ? CellGrid.CellW : Glyphs.Width((char)glyph) * CellGrid.CellW;
 	public string FamilyName => "Console";
 }
 
 /// <summary>
-/// Glyph ids are 16 bits, and so is a cell's character. A character above U+FFFF (most emoji) gets an id from the
-/// private-use block, and is turned back into the real character when the screen is written.
+/// Glyph ids are 16 bits, and so is a cell's character. Anything that is not one plain 16-bit character (most
+/// emoji, and every character made of several code points) gets an id from the private-use block, and is turned
+/// back into its real text when the screen is written.
 /// </summary>
 internal static class Glyphs
 {
-	private static readonly Dictionary<int, ushort> Ids = new();
-	private static readonly List<int> Codepoints = new();
+	private static readonly Dictionary<string, ushort> Ids = new();
+	private static readonly List<string> Texts = new();
 
-	public static ushort Id(int cp)
+	public static ushort Id(ReadOnlySpan<char> text)
 	{
-		if (cp is > 0 and < 0xE000 or > 0xF8FF and <= 0xFFFF) return (ushort)cp;
+		if (text.Length == 1 && !Joiner(text[0])) return ZeroWidth(text[0]) ? ' ' : text[0] is < '\uE000' or > '\uF8FF' ? text[0] : '?';
 		lock (Ids)
 		{
-			if (Ids.TryGetValue(cp, out var id)) return id;
-			if (cp <= 0 || Codepoints.Count >= 0x1900) return '?';   // ponytail: 6400 distinct ones per run
-			Codepoints.Add(cp);
-			return Ids[cp] = (ushort)(0xE000 + Codepoints.Count - 1);
+			var key = text.ToString();
+			if (Ids.TryGetValue(key, out var id)) return id;
+			if (Texts.Count >= 0x1900) return '?';   // ponytail: 6400 distinct ones per run
+			Texts.Add(key);
+			return Ids[key] = (ushort)(0xE000 + Texts.Count - 1);
 		}
 	}
 
-	public static int Codepoint(char ch)
+	/// <summary>The text a cell's character stands for.</summary>
+	public static string Text(char ch)
 	{
-		if (ch is < '\uE000' or > '\uF8FF') return ch;
-		lock (Ids) return ch - 0xE000 < Codepoints.Count ? Codepoints[ch - 0xE000] : ch;
+		if (ch is < '\uE000' or > '\uF8FF') return ch.ToString();
+		lock (Ids) return ch - 0xE000 < Texts.Count ? Texts[ch - 0xE000] : "?";
 	}
 
-	public static bool ZeroWidth(int cp) => cp is (>= 0x200B and <= 0x200F) or 0xFEFF or (>= 0xFE00 and <= 0xFE0F) or (>= 0x0300 and <= 0x036F);
+	/// <summary>The first code point of a cell's character. ponytail: recordings keep only this, so a film shows a flag as its first letter.</summary>
+	public static int Codepoint(char ch) => char.ConvertToUtf32(Text(ch), 0);
 
-	/// <summary>Cells a character takes: 2 for East Asian wide characters and emoji, else 1.</summary>
-	public static int Width(char ch) => Codepoint(ch) is (>= 0x1100 and <= 0x115F) or (>= 0x2E80 and <= 0x303E) or (>= 0x3041 and <= 0x4DBF)
+	private static bool ZeroWidth(int cp) => cp is (>= 0x200B and <= 0x200F) or 0xFEFF or (>= 0xFE00 and <= 0xFE0F) or (>= 0x0300 and <= 0x036F);
+
+	// Uno starts a new run at these (their script is "inherited"), so they reach the font alone. They keep an id
+	// and no width, and the drawing session joins them to the character before them: see Join.
+	private static bool Joiner(int cp) => cp is 0x200D or 0xFE0F or (>= 0x0300 and <= 0x036F);
+	public static bool IsJoiner(char ch) => ch is >= '\uE000' and <= '\uF8FF' && Text(ch) is var t && Joiner(char.ConvertToUtf32(t, 0)) && t.Length <= 2;
+	public static bool EndsWithJoin(char ch) => Text(ch).EndsWith('\u200D');
+
+	/// <summary>The id of two characters as one, or 0 when that would change how many cells the first one takes.</summary>
+	public static char Join(char first, char second)
+	{
+		var id = (char)Id(Text(first) + Text(second));
+		return Width(id) == Width(first) ? id : '\0';
+	}
+
+	private static bool Wide(int cp) => cp is (>= 0x1100 and <= 0x115F) or (>= 0x2E80 and <= 0x303E) or (>= 0x3041 and <= 0x4DBF)
 		or (>= 0x4E00 and <= 0xA4CF) or (>= 0xAC00 and <= 0xD7A3) or (>= 0xF900 and <= 0xFAFF) or (>= 0xFE30 and <= 0xFE4F)
-		or (>= 0xFF00 and <= 0xFF60) or (>= 0xFFE0 and <= 0xFFE6) or (>= 0x1F300 and <= 0x1F64F) or (>= 0x1F680 and <= 0x1F6FF)
-		or (>= 0x1F900 and <= 0x1FAFF) or (>= 0x20000 and <= 0x3FFFD) ? 2 : 1;
+		or (>= 0xFF00 and <= 0xFF60) or (>= 0xFFE0 and <= 0xFFE6) or (>= 0x1F1E6 and <= 0x1F1FF) or (>= 0x1F300 and <= 0x1F64F)
+		or (>= 0x1F680 and <= 0x1F6FF) or (>= 0x1F900 and <= 0x1FAFF) or (>= 0x20000 and <= 0x3FFFD);
+
+	/// <summary>
+	/// Cells a character takes: 2 for East Asian wide characters and emoji, else 1. A character of several code
+	/// points is as wide as its widest part, and 2 when it asks for emoji presentation (U+FE0F).
+	/// </summary>
+	public static int Width(char ch)
+	{
+		if (ch is < '\uE000' or > '\uF8FF') return Wide(ch) ? 2 : 1;
+		if (IsJoiner(ch)) return 0;
+		foreach (var rune in Text(ch).EnumerateRunes()) if (rune.Value == 0xFE0F || Wide(rune.Value)) return 2;
+		return 1;
+	}
 
 	/// <summary>Writes cell <paramref name="col"/> of a row. The right half of a wide character writes nothing: the terminal already moved past it.</summary>
 	public static void Append(System.Text.StringBuilder sb, Cell[] cells, int rowStart, int col)
@@ -96,7 +125,26 @@ internal static class Glyphs
 		if (ch == '\0' && col > 0 && Width(cells[rowStart + col - 1].Ch) == 2) return;
 		if (ch < ' ') sb.Append(' ');
 		else if (ch is < '\uE000' or > '\uF8FF') sb.Append(ch);
-		else sb.Append(char.ConvertFromUtf32(Codepoint(ch)));
+		else sb.Append(Text(ch));
+	}
+
+	// ponytail: the check. `dotnet Unico.Gallery.dll --check-glyphs` runs it in CI.
+	public static void Check()
+	{
+		static void Is(bool ok, string what) { if (!ok) throw new InvalidOperationException("glyphs: " + what); }
+		var run = ConsoleFont.Instance.Shape("a🇸🇻👨‍👩‍👧👍🏽e\u0301❤️日", default);
+		Is(run.Glyphs.Length == 7, $"7 characters, got {run.Glyphs.Length}");
+		Is(Text((char)run.Glyphs[1]) == "🇸🇻" && Width((char)run.Glyphs[1]) == 2, "a flag is one wide character");
+		Is(Text((char)run.Glyphs[2]) == "👨‍👩‍👧" && Width((char)run.Glyphs[2]) == 2, "a family is one wide character");
+		Is(Width((char)run.Glyphs[3]) == 2, "a skin tone joins its hand");
+		Is(Text((char)run.Glyphs[4]) == "e\u0301" && Width((char)run.Glyphs[4]) == 1, "an accent joins its letter, one cell");
+		Is(Width((char)run.Glyphs[5]) == 2, "a heart with U+FE0F is wide");
+		Is(run.Glyphs[6] == '日' && Width('日') == 2, "a plain wide character keeps its own id");
+		var alone = (char)ConsoleFont.Instance.Shape("\u200D", default).Glyphs[0];
+		Is(IsJoiner(alone) && ConsoleFont.Instance.GetGlyphAdvance(alone) == 0, "a joiner alone takes no room");
+		var both = Join(Join((char)Id("👩"), alone), (char)Id("💻"));
+		Is(Text(both) == "👩\u200D💻" && Width(both) == 2, "two emoji join across runs");
+		Is(Join('❤', (char)Id("\uFE0F")) == '\0', "a narrow character is not made wide after layout");
 	}
 }
 

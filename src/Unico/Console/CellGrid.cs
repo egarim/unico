@@ -61,6 +61,9 @@ public static class CellGrid
 						.Append((attr & Cell.Underline) != 0 ? ";4" : "").Append((attr & Cell.Strike) != 0 ? ";9" : "").Append('m');
 				}
 				Glyphs.Append(sb, Cells, r * Cols, c);
+				// A terminal that does not know a joined emoji draws its parts, each two cells wide. Saying where the
+				// next cell is keeps the rest of the row in place there.
+				if (cell.Ch is >= '\uE000' and <= '\uF8FF' && Glyphs.Text(cell.Ch).Length > 2) sb.Append($"\e[{c + 1 + Glyphs.Width(cell.Ch)}G");
 			}
 		}
 		if (sb.Length > 0) { sb.Append("\e[0m"); o.Write(sb); o.Flush(); }
