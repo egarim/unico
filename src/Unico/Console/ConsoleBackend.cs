@@ -68,7 +68,7 @@ public sealed class ConsoleBackend : IGraphicsProvider<IGraphicsContext>, IDrawi
 		public int PixelWidth { get; }
 		public int PixelHeight { get; }
 		public void CopyPixels(Span<byte> destination) => destination.Clear();
-		protected override void Free() { }
+		public override void Free() { }
 	}
 }
 

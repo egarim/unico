@@ -40,13 +40,12 @@ host adds a small console theme with cell-sized templates for the common control
 
 ## What is still a hack
 
-The host needs a few Uno interfaces that are internal. Unico reaches them by borrowing the assembly name of Uno's
-own headless host, which Uno already trusts. Two results:
+The host needs a few Uno interfaces that are internal. Unico is compiled against them with a publicizer, and
+tells the .NET runtime to allow it. Uno gives no promise about those interfaces, so:
 
-- Unico works with **one exact Uno version** (7.0.65 today).
-- It cannot be used together with Uno's own headless host package.
+- Each Unico build goes with **one exact Uno version** (7.0.65 today).
 
-The clean fix is for this host to live in Uno itself, or for those interfaces to become public.
+The clean fix is for those interfaces to become public, or for this host to live in Uno itself.
 
 ## What is not there yet
 

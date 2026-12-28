@@ -44,12 +44,12 @@ public class HeadlessHost : UnoPlatformHost, IApplicationHost, IDisposable
 		_coreApplicationExtension = new CoreApplicationExtension(_terminationGate);
 	}
 
-	protected override void Initialize()
+	public override void Initialize()
 	{
 		_eventLoop.Schedule(InnerInitialize);
 	}
 
-	protected override Task RunLoop()
+	public override Task RunLoop()
 	{
 		_terminationGate.WaitOne();
 
