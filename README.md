@@ -149,7 +149,8 @@ rows or more.
 
 **The hack you should know about.** The host needs Uno interfaces that are internal. Unico is compiled against
 them with a publicizer, and the runtime is told to allow it (`IgnoresAccessChecksTo`). Uno gives no promise about
-those interfaces, so each Unico build goes with one exact Uno version (currently 7.0.65). The clean fix is for Uno
+those interfaces, so each Unico build goes with one exact Uno version (currently 7.0.65). A weekly job tries each new Uno
+release on a branch and opens an issue with the result ([follow-uno](.github/workflows/follow-uno.yml)). The clean fix is for Uno
 to make the host interfaces public, or for this host to live in Uno itself. Until version 0.2 the DLL borrowed
 the name `Uno.UI.Runtime.Headless` instead; it is now simply `Unico.dll`.
 
