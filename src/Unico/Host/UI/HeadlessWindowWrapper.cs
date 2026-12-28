@@ -92,9 +92,9 @@ internal sealed class HeadlessWindowWrapper : NativeWindowWrapperBase, IXamlRoot
 		ApplySize();
 	}
 
-	protected override void ShowCore() => _renderer.Invalidate();
+	public override void ShowCore() => _renderer.Invalidate();
 
-	protected override void CloseCore() => TearDown();
+	public override void CloseCore() => TearDown();
 
 	/// <summary>
 	/// Unregisters the window from <see cref="XamlRootMap"/> and stops/disposes its renderer (joining the

@@ -64,8 +64,8 @@ in the [README](README.md).
 > wide characters, images as half blocks. There is a small code editor sample, and CI logs into a display-less
 > container over SSH and clicks a button.
 >
-> What is a hack: it borrows the assembly name of Uno's headless host to reach internal interfaces, so it is pinned
-> to one Uno version. Details in the README.
+> What is a hack: it compiles against Uno's internal host interfaces (publicizer + IgnoresAccessChecksTo), so each
+> build goes with one exact Uno version. Details in the README.
 >
 > `dotnet add package Unico --prerelease` · github.com/egarim/unico · Apache-2.0
 >

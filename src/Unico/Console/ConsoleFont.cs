@@ -132,5 +132,5 @@ internal sealed class CharGeometry(char ch, byte attr) : DrawingResource, IGeome
 	public IGeometry GetStrokeFillGeometry(in StrokeStyle style) => this;
 	public void StreamFlattened(IFlattenedPathSink sink) { }
 	public void StreamSegments(IGeometrySink sink) { }
-	protected override void Free() { }
+	public override void Free() { }
 }

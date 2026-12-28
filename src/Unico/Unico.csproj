@@ -4,10 +4,9 @@
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Unico</RootNamespace>
-    <!-- ponytail: borrows the Headless host's assembly name so Uno's InternalsVisibleTo grants apply. It also
-         means Unico cannot be referenced together with Uno.WinUI.Runtime.Headless, and it is pinned to one
-         exact Uno version. The real fix is upstream: a console host inside Uno, or public host interfaces. -->
-    <AssemblyName>Uno.UI.Runtime.Headless</AssemblyName>
+    <AssemblyName>Unico</AssemblyName>
+    <!-- Uno's metadata generator trips over publicized members; this library has no bindable types anyway. -->
+    <UnoDisableBindableTypeProvidersGeneration>true</UnoDisableBindableTypeProvidersGeneration>
 
     <PackageId>Unico</PackageId>
     <Authors>Jose Ojeda</Authors>
@@ -27,6 +26,11 @@
          be loadable everywhere. SkiaSharp itself only brings macOS and Windows natives. -->
     <PackageReference Include="Uno.WinUI.Composition.Skia" Version="[$(UnoVersion)]" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.156.0" />
+    <!-- ponytail: the host uses Uno interfaces that are internal. The publicizer lets us compile against them, and
+         IgnoresAccessChecksTo (written by it) makes the runtime allow it. It still breaks when Uno changes those
+         internals; the real fix is upstream: public host interfaces. -->
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
+    <Publicize Include="Uno;Uno.WinRT;Uno.UI;Uno.Foundation;Uno.UI.Dispatching;Uno.UI.Composition;Uno.UI.Composition.Drawing;Uno.Foundation.Logging" />
     <PackageReference Include="Uno.icu-macos" Version="77.4.1" />
     <PackageReference Include="Uno.icu-win" Version="77.4.1" />
     <None Include="../../README.md;../../NOTICE" Pack="true" PackagePath="/" />

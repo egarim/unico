@@ -147,10 +147,11 @@ Known limits: one text size; an emoji built from several code points (a flag, a 
 mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
 rows or more.
 
-**The hack you should know about.** The host needs Uno interfaces that are internal, so the Unico assembly is
-named `Uno.UI.Runtime.Headless` to receive Uno's `InternalsVisibleTo` grant. Consequences: Unico is pinned to
-one exact Uno version (currently 7.0.65) and cannot be referenced together with `Uno.WinUI.Runtime.Headless`.
-The clean fix is for this host to live in Uno itself, or for Uno to make those interfaces public.
+**The hack you should know about.** The host needs Uno interfaces that are internal. Unico is compiled against
+them with a publicizer, and the runtime is told to allow it (`IgnoresAccessChecksTo`). Uno gives no promise about
+those interfaces, so each Unico build goes with one exact Uno version (currently 7.0.65). The clean fix is for Uno
+to make the host interfaces public, or for this host to live in Uno itself. Until version 0.2 the DLL borrowed
+the name `Uno.UI.Runtime.Headless` instead; it is now simply `Unico.dll`.
 
 ## Build
 
