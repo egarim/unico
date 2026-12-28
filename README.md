@@ -156,6 +156,9 @@ puts the text on the clipboard of the computer the terminal runs on, through SSH
 "OSC 52" code (iTerm2, kitty, WezTerm, Windows Terminal, xterm; not Terminal.app). Ctrl+C copies; twice within a
 second ends the app. On a Mac, Ctrl stands for Command in text boxes.
 
+Colours are 24-bit. Apple's Terminal gets the 256-colour palette and the Linux text console 16 colours, by
+themselves; `UNICO_COLORS=256` (or `16`, or `24`) sets it by hand, for a terminal that shows wrong colours.
+
 Known limits: one text size; an emoji built from several code points (a flag, a family) is sent as one character,
 and a terminal that cannot join it shows its parts; no mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
 rows or more.
@@ -181,7 +184,7 @@ args.Contains("--console")))`): welcome, login, home, recipe, search, favorites 
 answer the mouse and keyboard, and so do the recipe tabs, the nutrition chart and the step-by-step cooking page.
 What does not work there: video, maps, drop shadows, and icon fonts other than Segoe's (they show as ▫).
 
-`UNICO_TRACE=col,row` writes, to the log, every drawing call that touches that cell and what the cell ends up as:
+`UNICO_TRACE_CELL=col,row` writes, to the log, every drawing call that touches that cell and what the cell ends up as:
 the way to find out why something looks wrong.
 
 `tools/shot.py` is how that was looked at: it runs any terminal app in a pseudo-terminal, sends keys and clicks,

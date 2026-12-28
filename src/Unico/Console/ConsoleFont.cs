@@ -147,6 +147,13 @@ internal static class Glyphs
 	public static void Check()
 	{
 		static void Is(bool ok, string what) { if (!ok) throw new InvalidOperationException("glyphs: " + what); }
+		// Colours for terminals without 24 bits: the cube, the grey ramp and the 16 basic ones.
+		var was = CellGrid.Colours;
+		CellGrid.Colours = 256;
+		Is(CellGrid.Sgr(Windows.UI.Color.FromArgb(255, 255, 0, 0), 38) == "\e[38;5;196m" && CellGrid.Sgr(Windows.UI.Color.FromArgb(255, 128, 128, 128), 48) == "\e[48;5;244m", "256 colours");
+		CellGrid.Colours = 16;
+		Is(CellGrid.Sgr(Windows.UI.Color.FromArgb(255, 250, 250, 250), 38) == "\e[97m" && CellGrid.Sgr(Windows.UI.Color.FromArgb(255, 10, 10, 200), 48) == "\e[44m", "16 colours");
+		CellGrid.Colours = was;
 		var run = ConsoleFont.Instance.Shape("a🇸🇻👨‍👩‍👧👍🏽e\u0301❤️日", default);
 		Is(run.Glyphs.Length == 7, $"7 characters, got {run.Glyphs.Length}");
 		Is(Text((char)run.Glyphs[1]) == "🇸🇻" && Width((char)run.Glyphs[1]) == 2, "a flag is one wide character");
