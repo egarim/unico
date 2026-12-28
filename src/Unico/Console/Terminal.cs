@@ -37,17 +37,72 @@ public static class Terminal
 			File.WriteAllText(Path.Combine(RecordDir, $"frame_{i:0000}.txt"), $"{CellGrid.Cols} {CellGrid.Rows} {Recorded[i].ms}\n"
 				+ string.Join("\n", Recorded[i].cells.Select(c => $"{Glyphs.Codepoint(c.Ch)} {c.Fg.R << 16 | c.Fg.G << 8 | c.Fg.B} {c.Bg.R << 16 | c.Bg.G << 8 | c.Bg.B}")));
 	}
-	private static readonly TextWriter Out = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false), 1 << 16);
+	private static TextWriter Out = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false), 1 << 16);
+	private static FileStream? _log;
+	private static int _left;
 
 	private static void Enter()
 	{
+		KeepScreen();
 		// Alternate screen, no cursor, and mouse reports: clicks (1000), drags (1002), in the "SGR" format (1006).
 		Out.Write("\e[?1049h\e[?25l" + (OperatingSystem.IsWindows() ? "" : "\e[?1000h\e[?1002h\e[?1006h")); Out.Flush();
 		AppDomain.CurrentDomain.ProcessExit += (_, _) => Leave();
 		Console.CancelKeyPress += (_, _) => Leave();
+		// A crash does not run ProcessExit: give the terminal back first, so the error can be read.
+		AppDomain.CurrentDomain.UnhandledException += (_, e) => { Leave(); Out.WriteLine(e.ExceptionObject); Out.Flush(); };
 	}
 
-	public static void Leave() { if (Active && !Dump) { Out.Write("\e[?1006l\e[?1002l\e[?1000l\e[0m\e[?25h\e[?1049l"); Out.Flush(); } }
+	/// <summary>Gives the terminal back, then shows what the app printed while it ran.</summary>
+	public static void Leave()
+	{
+		if (!Active || Dump || Interlocked.Exchange(ref _left, 1) != 0) return;
+		Out.Write("\e[?1006l\e[?1002l\e[?1000l\e[0m\e[?25h\e[?1049l");
+		if (_log is not null && Environment.GetEnvironmentVariable("UNICO_LOG") is null)
+		{
+			try
+			{
+				using var read = new FileStream(_log.Name, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+				read.Seek(-Math.Min(read.Length, 1 << 16), SeekOrigin.End);   // ponytail: the last 64 KB; set UNICO_LOG=file to keep it all
+				Out.Write(new StreamReader(read).ReadToEnd());
+				File.Delete(_log.Name);
+			}
+			catch (IOException) { }
+		}
+		Out.Flush();
+	}
+
+	/// <summary>
+	/// Anything the app prints (log lines, Console.WriteLine, a library's warning) would land in the middle of the
+	/// screen. It goes to a file instead, and <see cref="Leave"/> shows it afterwards; UNICO_LOG names the file to
+	/// keep it, for example to follow it from another terminal.
+	/// </summary>
+	// ponytail: not on Windows. There only Console.SetOut would work, and a logger made before UseConsole keeps the old writer.
+	private static void KeepScreen()
+	{
+		if (OperatingSystem.IsWindows()) return;
+		try
+		{
+			var mine = dup(1);
+			var terminal = Name(1);
+			if (mine < 0 || terminal is null) return;   // output is not a terminal: nothing to protect
+			_log = new FileStream(Environment.GetEnvironmentVariable("UNICO_LOG") ?? Path.Combine(Path.GetTempPath(), $"unico-{Environment.ProcessId}.log"),
+				FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+			var log = (int)_log.SafeFileHandle.DangerousGetHandle();
+			Out = new StreamWriter(new FileStream(new Microsoft.Win32.SafeHandles.SafeFileHandle(mine, true), FileAccess.Write), new System.Text.UTF8Encoding(false), 1 << 16);
+			// .NET gives every Console.Out its own copy of the terminal's handle, and a logger made at startup holds
+			// one already. So: every handle that is open on this terminal, except ours and the keyboard's.
+			for (var fd = 1; fd < 256; fd++)
+				if (fd != mine && fd != log && (fd <= 2 || Name(fd) == terminal)) dup2(log, fd);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException or EntryPointNotFoundException or DllNotFoundException) { }
+
+		static string? Name(int fd) => isatty(fd) == 1 ? System.Runtime.InteropServices.Marshal.PtrToStringAnsi(ttyname(fd)) : null;
+	}
+
+	[System.Runtime.InteropServices.DllImport("libc")] private static extern int dup(int fd);
+	[System.Runtime.InteropServices.DllImport("libc")] private static extern int dup2(int from, int to);
+	[System.Runtime.InteropServices.DllImport("libc")] private static extern int isatty(int fd);
+	[System.Runtime.InteropServices.DllImport("libc")] private static extern nint ttyname(int fd);
 
 	internal static bool Active;   // set by UseConsole: the console really is the host
 	internal static Microsoft.UI.Xaml.Window? Window;

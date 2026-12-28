@@ -36,6 +36,7 @@ def csi(private, params, final):
     elif final in "Hf": r, c = min(rows, max(1, p[0] if p else 1)) - 1, min(cols, max(1, p[1] if len(p) > 1 else 1)) - 1
     elif final == "K": scr[r][c:] = [[32, fg, bg] for _ in range(cols - c)]
     elif final == "J": scr[:] = [blank() for _ in range(rows)]
+    elif final == "G": c = min(cols, max(1, p[0] if p else 1)) - 1
     elif final == "C": c = min(cols - 1, c + (p[0] if p and p[0] else 1))
     elif final == "D": c = max(0, c - (p[0] if p and p[0] else 1))
     elif final == "m":
@@ -70,7 +71,11 @@ for line in open(log):
             elif k == "\t": c = min(cols - 1, c // 8 * 8 + 8)
         elif m.group(5):
             for ch in m.group(5):
+                o = ord(ch)
+                if o in (0x200D, 0xFE0F) or 0x300 <= o <= 0x36F: continue   # ponytail: joiners are dropped, a joined emoji shows as its first part
                 if c >= cols: c = 0; newline()
-                scr[r][c] = [ord(ch), fg, bg]; c += 1
+                scr[r][c] = [o, fg, bg]; c += 1
+                wide = 0x1100 <= o <= 0x115F or 0x2E80 <= o <= 0xA4CF or 0xAC00 <= o <= 0xD7A3 or 0xF900 <= o <= 0xFAFF or 0xFF00 <= o <= 0xFF60 or 0x1F1E6 <= o <= 0x1FAFF or o >= 0x20000
+                if wide and c < cols: scr[r][c] = [0, fg, bg]; c += 1
     snap(int(ms))
 print(n, "frames ->", out)

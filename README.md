@@ -143,6 +143,13 @@ What a terminal can show, it shows: bold, italic, underline and strikethrough, 2
 into the cell colour), linear and radial gradients (one colour per cell), images (two stacked pixels per cell),
 East Asian wide characters and emoji, including flags and joined ones (👩‍💻). The mouse works: click, drag and wheel. Pasted text arrives as typing.
 
+Small shapes such as icons are drawn with braille dots (eight samples for each cell), and the common characters of the
+Segoe icon font become ordinary ones (✕ ⚙ ⌕). Letter spacing never splits a word.
+
+Whatever the app prints while it runs (log lines, `Console.WriteLine`) is kept off the screen and shown after it
+exits; `UNICO_LOG=file` keeps it in a file instead, to follow from another terminal. A crash gives the terminal
+back before the error is printed. (Not on Windows yet.)
+
 Known limits: one text size; an emoji built from several code points (a flag, a family) is sent as one character,
 and a terminal that cannot join it shows its parts; no mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
 rows or more.
@@ -159,6 +166,21 @@ those interfaces, so each Unico build goes with one exact Uno version (currently
 release on a branch and opens an issue with the result ([follow-uno](.github/workflows/follow-uno.yml)). The clean fix is for Uno
 to make the host interfaces public, or for this host to live in Uno itself. Until version 0.2 the DLL borrowed
 the name `Uno.UI.Runtime.Headless` instead; it is now simply `Unico.dll`.
+
+## Tested with a real app
+
+[Uno Chefs](https://github.com/unoplatform/uno.chefs), Uno's own sample with Material styles, navigation and
+images, runs in the terminal with one package reference and one line (`.UseConsole(c => c.When(() =>
+args.Contains("--console")))`): welcome, login, home, recipe, search, favorites and the profile panel all draw and
+answer the mouse and keyboard. What does not work there: charts and maps (they draw with Skia directly), drop
+shadows, and icon fonts other than Segoe's (they show as ▫).
+
+`tools/shot.py` is how that was looked at: it runs any terminal app in a pseudo-terminal, sends keys and clicks,
+and saves pictures of the screen.
+
+```bash
+python3 tools/shot.py out 140x44 "wait:9 click:105,41 wait:3 shot:login" dotnet Chefs.dll --console
+```
 
 ## Build
 

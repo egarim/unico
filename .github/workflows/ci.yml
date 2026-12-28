@@ -57,6 +57,7 @@ jobs:
           grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
           grep -q "🇸🇻 👩‍💻" gallery.txt   # a flag and a joined emoji, each one character
+          grep -q "✕ ⚙ ⌕  ⣰⣿⣆  letter spacing keeps words whole" gallery.txt   # icon characters, a small shape in braille, letter spacing
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --check-glyphs
 
       - name: The editor opens files with the mouse and takes typing
