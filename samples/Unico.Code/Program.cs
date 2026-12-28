@@ -10,7 +10,7 @@ using Windows.UI;
 
 // A small code editor in the terminal: a file tree, tabs, syntax colours, a status bar.
 // Click a file to open it, click in the text to move the caret, use the wheel to scroll, type to edit.
-// Ctrl+S saves, Ctrl+W closes the tab, Ctrl+C quits.   dotnet run --project samples/Unico.Code -- --dir some/folder
+// Ctrl+S saves, Ctrl+W closes the tab, Ctrl+C twice quits.   dotnet run --project samples/Unico.Code -- --dir some/folder
 var dir = Array.IndexOf(args, "--dir") is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : Directory.GetCurrentDirectory();
 await UnicoHost.RunAsync(() => new CodeApp(Path.GetFullPath(dir)), args);
 

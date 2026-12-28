@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Media;
 using Unico;
 
 // Stock WinUI controls, nothing custom: what an ordinary Uno app looks like in the terminal.
-// Tab moves between controls, Space or Enter activates. Ctrl+C quits.
+// Tab moves between controls, Space or Enter activates. Ctrl+C twice quits.
 await UnicoHost.RunAsync(() => new Gallery(), args);
 
 sealed class Gallery : Application
