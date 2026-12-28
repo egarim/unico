@@ -81,6 +81,15 @@ jobs:
       - name: Pack
         run: dotnet pack src/Unico -c Release -o artifacts -p:Version=$VERSION
 
+      - name: The template in the package makes an app that builds
+        timeout-minutes: 5
+        run: |
+          dotnet new install artifacts/Unico.$VERSION.nupkg
+          mkdir -p /tmp/tpl && cd /tmp/tpl
+          echo "<configuration><packageSources><clear /><add key=\"local\" value=\"$GITHUB_WORKSPACE/artifacts\" /><add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" /></packageSources></configuration>" > nuget.config
+          dotnet new unico -n HelloTerm
+          dotnet build HelloTerm
+
       - uses: actions/upload-artifact@v4
         with:
           name: nuget

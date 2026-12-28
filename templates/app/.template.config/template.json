@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Jose Ojeda",
+  "classifications": ["Console", "Uno Platform", "TUI"],
+  "identity": "Unico.App",
+  "name": "Unico terminal app (Uno Platform)",
+  "shortName": "unico",
+  "description": "A WinUI app, built with Uno Platform, that runs in the terminal.",
+  "tags": { "language": "C#", "type": "project" },
+  "sourceName": "UnicoApp",
+  "preferNameDirectory": true
+}

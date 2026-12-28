@@ -16,6 +16,20 @@ start the app, and use it with the keyboard and the mouse. Every change is teste
 
 Unico is an Uno runtime host, added the same way as the others: one line in the host builder.
 
+**A new app** from the template that comes inside the package:
+
+```bash
+dotnet new install Unico::*-*
+```
+
+```bash
+dotnet new unico -n MyApp
+```
+
+```bash
+dotnet run --project MyApp
+```
+
 **In an existing Uno app** (the `unoapp` template, `Platforms/Desktop/Program.cs`), add the package and put
 `UseConsole` first in the chain. The first supported host wins, so give it a condition:
 

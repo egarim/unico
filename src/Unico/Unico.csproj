@@ -17,6 +17,8 @@
     <RepositoryUrl>https://github.com/egarim/unico</RepositoryUrl>
     <PackageProjectUrl>https://github.com/egarim/unico</PackageProjectUrl>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Also a template package: dotnet new install Unico, then dotnet new unico -n MyApp. -->
+    <PackageType>Dependency;Template</PackageType>
   </PropertyGroup>
   <ItemGroup>
     <!-- Exact versions: the host is compiled against this build's internals. -->
@@ -36,6 +38,16 @@
     <None Include="../../README.md;../../NOTICE" Pack="true" PackagePath="/" />
     <None Include="buildTransitive/Unico.props" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
+  <!-- The project template travels in this package, with this package's version written into its project file. -->
+  <Target Name="_PackTemplate" BeforeTargets="_GetPackageFiles">
+    <WriteLinesToFile File="$(IntermediateOutputPath)template/UnicoApp.csproj" Overwrite="true"
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../templates/app/UnicoApp.csproj').Replace('UNICO_VERSION', '$(Version)'))" />
+    <ItemGroup>
+      <None Include="$(IntermediateOutputPath)template/UnicoApp.csproj" Pack="true" PackagePath="templates/app/" />
+      <None Include="../../templates/app/Program.cs" Pack="true" PackagePath="templates/app/" />
+      <None Include="../../templates/app/.template.config/template.json" Pack="true" PackagePath="templates/app/.template.config/" />
+    </ItemGroup>
+  </Target>
   <!-- Uno swaps in its runtime assemblies only for running; a host must also COMPILE against them,
        because the reference facades in lib/ omit the host-side internals (dispatcher hooks and so on). -->
   <Target Name="_CompileAgainstUnoRuntime" AfterTargets="ResolveLockFileReferences">
