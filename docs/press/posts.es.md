@@ -2,7 +2,7 @@
 
 Todavía no se ha publicado nada. Los cortos son verticales (1080x1920) y la película es horizontal (1920x1080).
 Las palabras de los videos están en inglés; estos textos acompañan cada publicación.
-En cada descripción: *Versión preliminar. Teclas y ratón guionizados, voz sintética, salida real de la terminal. Nada está acelerado.*
+En cada descripción: *Versión preliminar. Teclas y ratón guionizados, salida real de la terminal. Nada está acelerado.*
 
 ## Orden
 

@@ -1,6 +1,6 @@
 # The words of the films
 
-Made by `node script.mjs` from the films. The voice in the rendered films is a computer voice; say them your own way.
+Made by `node script.mjs` from the films.
 
 ## The movie (movie.mp4), 1:55
 

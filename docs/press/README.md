@@ -1,6 +1,7 @@
 # Everything for the press and for posting
 
-Nothing here has been posted or sent. The order and the words for each post are in [posts.md](posts.md).
+The films are public on YouTube (table below). The articles, the posts and the press release have not been posted or
+sent. The order and the words for each post are in [posts.md](posts.md).
 
 | | |
 | --- | --- |
@@ -12,14 +13,26 @@ Nothing here has been posted or sent. The order and the words for each post are 
 | [chapters.md](chapters.md) | YouTube chapters for the movie |
 | `artifacts/films/` | The films, not in git. How they are made: [marketing](../../marketing/README.md) |
 
-**Before the first post:** check that `dotnet add package Unico --prerelease` works on another computer, make the
-narration with the voice you want, and put the films at a public address.
+**Before the first post:** check that `dotnet add package Unico --prerelease` works on another computer.
+
+## The films
+
+| Film | Address |
+| --- | --- |
+| The movie, 1:55 | https://youtu.be/3m8QnIQP3cQ |
+| The opening, 1:04 | https://youtu.be/LdA013obAE4 |
+| The opening, upright | https://youtube.com/shorts/Gd1-uEgyQ5w |
+| SSH into your Uno app | https://youtube.com/shorts/qLrzDqROWfw |
+| A code editor in a terminal | https://youtube.com/shorts/FmmqT6Y_orE |
+| One line: UseConsole() | https://youtube.com/shorts/Ntw3zSjdNks |
+| Agents live in the terminal | https://youtube.com/shorts/z38DIaZyeNY |
+| El Salvador, painted in a terminal | https://youtube.com/shorts/iG-j66hnGWY |
 
 **When you write your own text**, keep these true:
 
 - Unico is an **early preview** and an experiment. It is open source (Apache-2.0).
 - It is **not made or endorsed by Uno Platform**. It builds on Uno Platform, which is their work.
 - Miguel de Icaza's gui.cs (today Terminal.Gui) was an **inspiration**. He has nothing to do with Unico.
-- The films use **scripted keys and mouse** and a **computer voice**. The agent in the films is a scripted demo.
+- The films use **scripted keys and mouse**. The voice is the author's, made with a voice model. The agent in the films is a scripted demo.
 - Tested in real terminals on **Linux and macOS**, and over SSH. On Windows only the automated check runs so far,
   and the mouse does not work in the classic Windows console.
