@@ -6,6 +6,7 @@ a shell prompt and for Unico's own output (cursor moves, 24-bit colour, the alte
 import pathlib, re, sys
 log, out = sys.argv[1], pathlib.Path(sys.argv[2]); cols, rows = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (120, 34)
 FG, BG = 0xD8D8E2, 0x101016
+XTERM = [0x000000, 0xCD0000, 0x00CD00, 0xCDCD00, 0x0000EE, 0xCD00CD, 0x00CDCD, 0xE5E5E5, 0x7F7F7F, 0xFF0000, 0x00FF00, 0xFFFF00, 0x5C5CFF, 0xFF00FF, 0x00FFFF, 0xFFFFFF]
 BASIC = [0x1B1B25, 0xFF8D86, 0xA5E3A8, 0xFFC861, 0x7FA4FF, 0xC9B3FF, 0x7FC8D8, 0xD8D8E2]
 blank = lambda: [[32, FG, BG] for _ in range(cols)]
 main = [blank() for _ in range(rows)]; alt = [blank() for _ in range(rows)]
@@ -48,7 +49,15 @@ def csi(private, params, final):
                 colour = p[i + 2] << 16 | p[i + 3] << 8 | p[i + 4]; i += 4
                 if v == 38: fg = colour
                 else: bg = colour
-            elif 30 <= v <= 37 or 90 <= v <= 97: fg = BASIC[v % 10]
+            elif v in (38, 48) and p[i + 1:i + 2] == [5]:
+                k = p[i + 2]; i += 2
+                lv = [0, 95, 135, 175, 215, 255]
+                colour = XTERM[k] if k < 16 else (8 + 10 * (k - 232)) * 0x010101 if k >= 232 else lv[(k - 16) // 36] << 16 | lv[(k - 16) // 6 % 6] << 8 | lv[(k - 16) % 6]
+                if v == 38: fg = colour
+                else: bg = colour
+            elif 40 <= v <= 47 or 100 <= v <= 107: bg = XTERM[v % 10 + (8 if v >= 100 else 0)]
+            elif 90 <= v <= 97: fg = XTERM[v % 10 + 8]
+            elif 30 <= v <= 37: fg = BASIC[v % 10]
             elif v == 39: fg = FG
             elif v == 49: bg = BG
             i += 1
