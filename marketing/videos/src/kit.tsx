@@ -1,9 +1,12 @@
 // Shared parts: the look, real footage in a terminal window, the narrator and their words, code panels, the end card.
-import type { CSSProperties, ReactNode } from 'react';
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { AbsoluteFill, Audio, Easing, Freeze, interpolate, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import timeline from './timeline.json';
 
 export const FPS = 30;
+/** The films exist in English and Spanish (FILM_LANG=es ./render.sh). T picks the words. */
+const ES = (timeline.lang as string) === 'es';
+export const T = <A, B>(en: A, es: B): A | B => ES ? es : en;
 export const C = { bg: '#0b0b11', panel: '#15151c', line: '#2c2c3c', text: '#f1f1f7', grey: '#9a9ab0', purple: '#966eff', orange: '#e87d3e', green: '#a5e3a8', red: '#ff8d86', blue: '#8fb7ff' };
 export const SANS = 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif', MONO = 'Menlo, "DejaVu Sans Mono", monospace';
 export const INSTALL = 'dotnet add package Unico --prerelease', REPO = 'github.com/egarim/unico';
@@ -49,6 +52,10 @@ export const Window = ({ title, shots, w, h, fill, style }: { title: string; sho
 
 export type Name = keyof typeof timeline.narration;
 export const said = (n: Name) => timeline.narration[n].len;
+/** On-screen times in a scene were set by hand against a recording `tuned` seconds long. Inside <Paced>, they stretch to
+ * the recording the film has now: another language, or the same line recorded again. */
+const Pace = createContext(1);
+export const Paced = ({ say, tuned, children }: { say: Name; tuned: number; children: ReactNode }) => <Pace.Provider value={said(say) / tuned}>{children}</Pace.Provider>;
 export const Narrator = ({ say }: { say: Name }) => <Audio src={staticFile(`narration/${say}.wav`)} />;
 
 /** The narrator's words, a sentence at a time, each for its share of the line's length. */
@@ -59,18 +66,18 @@ export const Words = ({ say, size, style }: { say: Name; size: number; style?: C
   return <div style={{ fontFamily: SANS, fontSize: size, lineHeight: 1.28, fontWeight: 650, color: C.text, background: '#14141ded', border: `2px solid ${C.line}`, borderRadius: size * 0.5, padding: `${size * 0.4}px ${size * 0.75}px`, textAlign: 'center', textWrap: 'balance', ...style }}>{now.trim()}</div>; };
 
 export const Pill = ({ children, size, color = C.orange, from = 0, style }: { children: ReactNode; size: number; color?: string; from?: number; style?: CSSProperties }) => {
-  const p = usePop(frames(from)); return <div style={{ display: 'inline-block', fontSize: size, fontWeight: 750, lineHeight: 1.25, color: '#14101f', background: color, borderRadius: size * 0.5, padding: `${size * 0.3}px ${size * 0.65}px`, transform: `scale(${0.85 + 0.15 * p})`, opacity: Math.min(1, Math.max(0, p)), textWrap: 'balance', ...style }}>{children}</div>; };
+  const p = usePop(frames(from * useContext(Pace))); return <div style={{ display: 'inline-block', fontSize: size, fontWeight: 750, lineHeight: 1.25, color: '#14101f', background: color, borderRadius: size * 0.5, padding: `${size * 0.3}px ${size * 0.65}px`, transform: `scale(${0.85 + 0.15 * p})`, opacity: Math.min(1, Math.max(0, p)), textWrap: 'balance', ...style }}>{children}</div>; };
 
 /** A line of text that rises in at second `from`. */
-export const Line = ({ from, children, color, size = 46, weight = 800 }: { from: number; children: ReactNode; color?: string; size?: number; weight?: number }) => { const k = at(useT(), from);
+export const Line = ({ from, children, color, size = 46, weight = 800 }: { from: number; children: ReactNode; color?: string; size?: number; weight?: number }) => { const k = at(useT(), from * useContext(Pace));
   return <div style={{ fontSize: size, fontWeight: weight, lineHeight: 1.16, color, opacity: k, transform: `translateY(${(1 - k) * 16}px)`, textWrap: 'balance' }}>{children}</div>; };
 
 /** Real code. A leading "+ " colours the line green; "~" marks a line to point at. Lines come in one after another. */
-export const Code = ({ title, lines, size, style, times }: { title: string; lines: string[]; size: number; style?: CSSProperties; times?: number[] }) => { const t = useT();
+export const Code = ({ title, lines, size, style, times }: { title: string; lines: string[]; size: number; style?: CSSProperties; times?: number[] }) => { const t = useT(), pace = useContext(Pace);
   return <div style={{ background: '#101016', border: `2px solid ${C.line}`, borderRadius: 18, overflow: 'hidden', boxSizing: 'border-box', ...style }}>
     <div style={{ padding: `${size * 0.5}px ${size}px`, background: '#1d1d28', color: C.grey, fontFamily: MONO, fontSize: size * 0.8 }}>{title}</div>
     <div style={{ padding: `${size * 0.7}px 0`, fontFamily: MONO, fontSize: size, lineHeight: 1.5, whiteSpace: 'pre' }}>{lines.map((l, i) => { const m = l[0] === '+' ? C.green : l[0] === '~' ? C.orange : l[0] === '$' ? C.blue : C.text;
-      return <div key={i} style={{ padding: `0 ${size}px`, minHeight: '1.5em', color: m, background: '+~'.includes(l[0] ?? ' ') && l ? `${m}22` : undefined, opacity: at(t, times?.[i] ?? 0.2 + i * 0.12, 0.25) }}>{'+~'.includes(l[0] ?? ' ') ? ' ' + l.slice(1) : l}</div>; })}</div></div>; };
+      return <div key={i} style={{ padding: `0 ${size}px`, minHeight: '1.5em', color: m, background: '+~'.includes(l[0] ?? ' ') && l ? `${m}22` : undefined, opacity: at(t, (times?.[i] ?? 0.2 + i * 0.12) * pace, 0.25) }}>{'+~'.includes(l[0] ?? ' ') ? ' ' + l.slice(1) : l}</div>; })}</div></div>; };
 
 /** The name, made of the same block letters the apps use for titles. */
 export const Logo = ({ size }: { size: number }) => { const rows = ['█ █ █▄ █ █ █▀▀ █▀█', '█▄█ █ ▀█ █ █▄▄ █▄█']; const cols = ['#966eff', '#a070ef', '#b074d4', '#c678b0', '#d87a86', '#e87d3e'];
@@ -79,7 +86,7 @@ export const Logo = ({ size }: { size: number }) => { const rows = ['█ █ █
 export const EndCard = ({ tall }: { tall?: boolean }) => { const p = usePop(), q = usePop(14), r = usePop(26);
   return <Back><AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: tall ? 46 : 40, padding: tall ? 60 : 120 }}>
     <div style={{ transform: `scale(${0.9 + 0.1 * p})`, opacity: Math.min(1, p) }}><Logo size={tall ? 92 : 120} /></div>
-    <div style={{ fontSize: tall ? 54 : 58, fontWeight: 800, opacity: Math.min(1, q), textWrap: 'balance' }}>Uno + console. <span style={{ color: C.orange }}>Your Uno app, in a terminal.</span></div>
+    <div style={{ fontSize: tall ? 54 : 58, fontWeight: 800, opacity: Math.min(1, q), textWrap: 'balance' }}>{T('Uno + console.', 'Uno + consola.')} <span style={{ color: C.orange }}>{T('Your Uno app, in a terminal.', 'Tu app de Uno, en una terminal.')}</span></div>
     <div style={{ fontFamily: MONO, fontSize: tall ? 34 : 40, color: C.green, background: '#101016', border: `2px solid ${C.line}`, borderRadius: 16, padding: tall ? '22px 28px' : '22px 40px', opacity: Math.min(1, r) }}>{INSTALL}</div>
-    <div style={{ fontSize: tall ? 36 : 36, color: C.grey, fontWeight: 600, opacity: Math.min(1, r) }}>{REPO} · an early preview, open source</div>
+    <div style={{ fontSize: tall ? 36 : 36, color: C.grey, fontWeight: 600, opacity: Math.min(1, r) }}>{REPO} · {T('an early preview, open source', 'versión preliminar, código abierto')}</div>
   </AbsoluteFill></Back>; };
