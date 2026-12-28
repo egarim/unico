@@ -16,7 +16,7 @@ def pump(sec):
             except OSError: return
 pump(6)
 for part in keys.split(b'|'): os.write(fd, part); pump(0.6)   # '|' separates what is sent together
-pump(3); os.write(fd, b"\x03"); pump(2)
+pump(3); os.write(fd, b"\x03"); pump(0.3); os.write(fd, b"\x03"); pump(2)   # Ctrl+C twice ends the app
 text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]", b"", buf).decode("utf8", "replace")
 print("alt screen entered:", b"\x1b[?1049h" in buf, "| restored:", b"\x1b[?1049l" in buf, "| bytes:", len(buf))
 for e in expect: print(repr(e), e in text)

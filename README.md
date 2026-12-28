@@ -150,6 +150,12 @@ Whatever the app prints while it runs (log lines, `Console.WriteLine`) is kept o
 exits; `UNICO_LOG=file` keeps it in a file instead, to follow from another terminal. A crash gives the terminal
 back before the error is printed. (Not on Windows yet.)
 
+Mouse: left and right buttons, the wheel (with Shift it scrolls sideways), and moves, so controls show their
+"pointer over" look. Text pasted into the terminal goes in as one paste, line breaks included. Copy in the app also
+puts the text on the clipboard of the computer the terminal runs on, through SSH too, on terminals that know the
+"OSC 52" code (iTerm2, kitty, WezTerm, Windows Terminal, xterm; not Terminal.app). Ctrl+C copies; twice within a
+second ends the app. On a Mac, Ctrl stands for Command in text boxes.
+
 Known limits: one text size; an emoji built from several code points (a flag, a family) is sent as one character,
 and a terminal that cannot join it shows its parts; no mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
 rows or more.

@@ -48,6 +48,6 @@ wheel(70, 12, 6); wheel(70, 12, 6, 0.9)
 click(40, 12, 0.4); os.write(fd, b"\x1b[F"); wait(0.3); enter(0.3)   # End, then a new line
 say("// edited over SSH, on a server with no screen", 0.045); wait(1.6)
 click(31, 1, 1.6)    # back to the first tab
-os.write(fd, b"\x03"); wait(1.5)
+os.write(fd, b"\x03"); wait(0.3); os.write(fd, b"\x03"); wait(1.5)
 say("exit"); enter(0.5)
 print("session", now() / 1000, "s")
