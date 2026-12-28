@@ -58,6 +58,10 @@ jobs:
           grep -q "\[x\] Remember me" gallery.txt
           grep -q "🇸🇻 👩‍💻" gallery.txt   # a flag and a joined emoji, each one character
           grep -q "✕ ⚙ ⌕  ⣰⣿⣆  letter spacing keeps words whole" gallery.txt   # icon characters, a small shape in braille, letter spacing
+          # The second page: a drop-down opens over the page with one row for each item, and choosing one is reported.
+          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --more --dump --size 70x30 --keys '{click:10,3}{wait:1500}' > more.txt
+          grep -q "│Apple  *│" more.txt && grep -A1 "│Apple" more.txt | grep -q "│Banana"
+          dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --more --dump --size 70x30 --keys '{click:10,3}{wait:1500}{click:6,3}{wait:800}' | grep -q "Fruit: Banana"
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --check-glyphs
 
       - name: Paste, copy and Ctrl+C in a real terminal

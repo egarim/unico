@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Unico;
 
@@ -9,11 +10,45 @@ await UnicoHost.RunAsync(() => new Gallery(), args);
 
 sealed class Gallery : Application
 {
+	// The second page (--more): lists, drop-downs, menus, a dialog. Controls that open something over the page.
+	private static void More()
+	{
+		var status = new TextBlock { Text = "Nothing chosen yet" };
+		var combo = new ComboBox { PlaceholderText = "Pick a fruit", Width = 200, ItemsSource = new[] { "Apple", "Banana", "Cherry", "Date" } };
+		combo.SelectionChanged += (_, _) => status.Text = $"Fruit: {combo.SelectedItem}";
+		var list = new ListView { Height = 64, Width = 200, HorizontalAlignment = HorizontalAlignment.Left, ItemsSource = Enumerable.Range(1, 12).Select(i => $"Row {i}").ToArray() };
+		list.SelectionChanged += (_, _) => status.Text = $"List: {list.SelectedItem}";
+
+		var menu = new MenuFlyout();
+		foreach (var word in new[] { "Open", "Rename", "Delete" })
+		{
+			var item = new MenuFlyoutItem { Text = word };
+			item.Click += (_, _) => status.Text = $"Menu: {word}";
+			menu.Items.Add(item);
+		}
+		var menuButton = new Button { Content = "Menu", Flyout = menu };
+
+		var ask = new Button { Content = "Ask" };
+		ask.Click += async (_, _) =>
+		{
+			var dialog = new ContentDialog { Title = "Delete the file?", Content = "This cannot be undone.", PrimaryButtonText = "Delete", CloseButtonText = "Keep", XamlRoot = ask.XamlRoot };
+			status.Text = $"Dialog: {await dialog.ShowAsync()}";
+		};
+
+		var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { menuButton, ask, new ToggleButton { Content = "Bold" }, new HyperlinkButton { Content = "A link" } } };
+		var more = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { new PasswordBox { Width = 160, PlaceholderText = "Password" }, new NumberBox { Width = 120, Value = 3, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline } } };
+		var expander = new Expander { Header = "Details", Content = new TextBlock { Text = "Hidden until opened." } };
+		ToolTipService.SetToolTip(ask, "Opens a dialog");
+		var page = new StackPanel { Margin = new Thickness(16, 16, 0, 0), Spacing = 16, Children = { new TextBlock { Text = "More controls" }, combo, list, buttons, more, expander, new ProgressRing { IsActive = true, Width = 32, Height = 32, HorizontalAlignment = HorizontalAlignment.Left }, status } };
+		new Window { Content = new Grid { Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 16, 16, 22)), Children = { page } } }.Activate();
+	}
+
 	public Gallery() => RequestedTheme = ApplicationTheme.Dark;
 
 	protected override void OnLaunched(LaunchActivatedEventArgs args)
 	{
 		Resources.MergedDictionaries.Add(new XamlControlsResources());
+		if (Environment.GetCommandLineArgs().Contains("--more")) { More(); return; }
 
 		var status = new TextBlock { Text = "Nothing pressed yet" };
 		var clicks = 0;
