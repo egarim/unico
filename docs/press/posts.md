@@ -2,7 +2,7 @@
 
 Nothing has been posted yet. The shorts are upright (1080x1920), the movie is wide (1920x1080); all have the words
 burned in, so they work without sound.
-Say in every film description: *Early preview. Scripted keys and mouse, computer voice, real terminal output. Nothing is sped up.*
+Say in every film description: *Early preview. Scripted keys and mouse, real terminal output. Nothing is sped up.*
 
 ## Order
 
