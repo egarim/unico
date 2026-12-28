@@ -13,8 +13,8 @@ namespace Unico;
 /// The terminal reports in cells ("SGR" mode: ESC [ &lt; button ; column ; row M, or m on release);
 /// the pointer lands on the centre of that cell.
 /// </summary>
-// ponytail: clicks, drags and the wheel. No hover (it would stream a report per cell the mouse crosses, which is
-// heavy over SSH), and not on the classic Windows console, which needs its own input mode.
+// ponytail: left and right buttons, moves (so controls know the pointer is over them), the wheel, and Shift, Alt
+// and Ctrl held meanwhile. No middle button. Not on the classic Windows console, which needs its own input mode.
 internal sealed class ConsoleMouse : IUnoCorePointerInputSource
 {
 	public static readonly ConsoleMouse Instance = new();
@@ -38,30 +38,36 @@ internal sealed class ConsoleMouse : IUnoCorePointerInputSource
 	public void ReleasePointerCapture(PointerIdentifier pointer) { }
 	public void ReleasePointerCapture() { }
 
-	private bool _left;
+	private bool _left, _right;
 	private uint _frame;
 
-	/// <param name="code">The report's button number: 0 left, +32 while moving, 64/65 wheel up/down.</param>
+	/// <param name="code">The report's button number: 0 left, 2 right, +4 Shift, +8 Alt, +16 Ctrl, +32 while moving, 64/65 wheel up/down.</param>
 	/// <param name="col">Zero-based cell.</param>
 	public void Send(int code, int col, int row, bool release)
 	{
-		Terminal.Mark(col, row, code is 64 or 65 ? "wheel" : (code & 32) != 0 ? "move" : release ? "release" : "press");
+		var mods = ((code & 4) != 0 ? VirtualKeyModifiers.Shift : 0) | ((code & 8) != 0 ? VirtualKeyModifiers.Menu : 0) | ((code & 16) != 0 ? VirtualKeyModifiers.Control : 0);
+		bool wheel = (code & 64) != 0, move = (code & 32) != 0;
+		var button = code & 3;
+		if (!move || _left || wheel) Terminal.Mark(col, row, wheel ? "wheel" : move ? "move" : release ? "release" : "press");
 		var props = new PointerPointProperties();
 		TypedEventHandler<object, PointerEventArgs>? raise;
-		if (code is 64 or 65)
+		if (wheel)
 		{
-			props.MouseWheelDelta = code == 64 ? 120 : -120;
+			props.MouseWheelDelta = button == 0 ? 120 : -120;
+			props.IsHorizontalMouseWheel = (code & 4) != 0;   // Shift and the wheel scroll sideways, as on the desktop
 			raise = PointerWheelChanged;
 		}
-		else if ((code & 32) != 0) raise = PointerMoved;
-		else if ((code & 3) != 0) return;   // middle and right buttons: not mapped
-		else if (release) { _left = false; props.PointerUpdateKind = PointerUpdateKind.LeftButtonReleased; raise = PointerReleased; }
-		else { _left = true; props.PointerUpdateKind = PointerUpdateKind.LeftButtonPressed; raise = PointerPressed; }
-		props.IsLeftButtonPressed = _left;
+		else if (move) raise = PointerMoved;
+		else if (button == 0 && release) { _left = false; props.PointerUpdateKind = PointerUpdateKind.LeftButtonReleased; raise = PointerReleased; }
+		else if (button == 0) { _left = true; props.PointerUpdateKind = PointerUpdateKind.LeftButtonPressed; raise = PointerPressed; }
+		else if (button == 2 && release) { _right = false; props.PointerUpdateKind = PointerUpdateKind.RightButtonReleased; raise = PointerReleased; }
+		else if (button == 2) { _right = true; props.PointerUpdateKind = PointerUpdateKind.RightButtonPressed; raise = PointerPressed; }
+		else return;   // the middle button: not mapped
+		props.IsLeftButtonPressed = _left; props.IsRightButtonPressed = _right;
 
 		PointerPosition = new Point(col * CellGrid.CellW + CellGrid.CellW / 2, row * CellGrid.CellH + CellGrid.CellH / 2);
-		var point = new PointerPoint(++_frame, (ulong)Environment.TickCount64 * 1000, PointerDevice.For(PointerDeviceType.Mouse), 0, PointerPosition, PointerPosition, _left, props);
-		var args = new PointerEventArgs(point, VirtualKeyModifiers.None);
+		var point = new PointerPoint(++_frame, (ulong)Environment.TickCount64 * 1000, PointerDevice.For(PointerDeviceType.Mouse), 0, PointerPosition, PointerPosition, _left || _right, props);
+		var args = new PointerEventArgs(point, mods);
 		// A press somewhere new is preceded by a move there, as a real mouse would do: controls track "pointer over".
 		ConsoleKeyboard.Post(() => { if (raise != PointerMoved) PointerMoved?.Invoke(this, args); raise?.Invoke(this, args); });
 	}

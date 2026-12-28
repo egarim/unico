@@ -60,6 +60,9 @@ jobs:
           grep -q "✕ ⚙ ⌕  ⣰⣿⣆  letter spacing keeps words whole" gallery.txt   # icon characters, a small shape in braille, letter spacing
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --check-glyphs
 
+      - name: Paste, copy and Ctrl+C in a real terminal
+        run: python3 tools/check_input.py
+
       - name: The editor opens files with the mouse and takes typing
         timeout-minutes: 3
         run: |

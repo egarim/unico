@@ -44,8 +44,9 @@ public static class Terminal
 	private static void Enter()
 	{
 		KeepScreen();
-		// Alternate screen, no cursor, and mouse reports: clicks (1000), drags (1002), in the "SGR" format (1006).
-		Out.Write("\e[?1049h\e[?25l" + (OperatingSystem.IsWindows() ? "" : "\e[?1000h\e[?1002h\e[?1006h")); Out.Flush();
+		// Alternate screen, no cursor; mouse reports: clicks (1000), every move (1003), in the "SGR" format (1006);
+		// and pasted text marked as such (2004), so that a line break in it is not taken for the Enter key.
+		Out.Write("\e[?1049h\e[?25l" + (OperatingSystem.IsWindows() ? "" : "\e[?1000h\e[?1003h\e[?1006h\e[?2004h")); Out.Flush();
 		AppDomain.CurrentDomain.ProcessExit += (_, _) => Leave();
 		Console.CancelKeyPress += (_, _) => Leave();
 		// A crash does not run ProcessExit: give the terminal back first, so the error can be read.
@@ -56,7 +57,7 @@ public static class Terminal
 	public static void Leave()
 	{
 		if (!Active || Dump || Interlocked.Exchange(ref _left, 1) != 0) return;
-		Out.Write("\e[?1006l\e[?1002l\e[?1000l\e[0m\e[?25h\e[?1049l");
+		Out.Write("\e[?2004l\e[?1006l\e[?1003l\e[?1000l\e[0m\e[?25h\e[?1049l");
 		if (_log is not null && Environment.GetEnvironmentVariable("UNICO_LOG") is null)
 		{
 			try
@@ -125,6 +126,9 @@ public static class Terminal
 			});
 		}, null, 250, 250);
 	}
+
+	/// <summary>An escape code for the terminal, outside a frame. On the dispatcher thread only.</summary>
+	internal static void Send(string code) { if (Active && !Dump) { Out.Write(code); Out.Flush(); } }
 
 	public static void Present()
 	{
