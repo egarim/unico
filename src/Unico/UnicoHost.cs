@@ -11,7 +11,7 @@ public static class UnicoHost
 {
 	/// <summary>
 	/// Runs the app in the terminal, or with <c>--dump</c> without a screen:
-	/// <c>--dump [--size 100x30] [--keys "text\n"] [--seconds 8] [--record dir] [--pixels out.bgra]</c>.
+	/// <c>[--as-pixels] --dump [--size 100x30] [--keys "text\n"] [--seconds 8] [--record dir] [--pixels out.bgra]</c>.
 	/// It prints the final screen as text; --record saves cell frames; --pixels saves Uno's own pixel render instead.
 	/// </summary>
 	public static async Task RunAsync(Func<Application> app, string[]? args = null)
@@ -33,7 +33,7 @@ public static class UnicoHost
 		// The pixel render uses the plain headless host: no console backend, so Uno draws with Skia and real fonts.
 		var host = (Terminal.PixelsPath is not null
 			? builder.UseHeadless(b => b.WithSize(2000, 1280).WithScale(2))
-			: builder.UseConsole(c => { if (Terminal.Dump) c.WithSize(size[0], size[1]); })).Build();
+			: builder.UseConsole(c => { if (Terminal.Dump) c.WithSize(size[0], size[1]); if (args.Contains("--as-pixels")) c.Pixels(); })).Build();
 
 		if (!Terminal.Dump) { await host.RunAsync(); return; }
 

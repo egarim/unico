@@ -147,6 +147,12 @@ Known limits: one text size; an emoji built from several code points (a flag, a 
 and a terminal that cannot join it shows its parts; no mouse hover; no mouse on the classic Windows console; a hairline border is framed only around boxes of three
 rows or more.
 
+**Pixel mode (experimental).** `UseConsole(c => c.Pixels())` lets Uno draw the app as it does in a window, with Skia,
+real fonts and the Fluent theme, and shows that picture with half blocks: one cell is one pixel wide and two tall.
+Every control then looks as designed, but a 200 by 70 terminal is only 200 by 140 pixels, so text cannot be read
+([what it looks like](docs/pixels.png)). It is there for pictures and charts, and as a way to compare. Keys and the
+mouse work as in cell mode.
+
 **The hack you should know about.** The host needs Uno interfaces that are internal. Unico is compiled against
 them with a publicizer, and the runtime is told to allow it (`IgnoresAccessChecksTo`). Uno gives no promise about
 those interfaces, so each Unico build goes with one exact Uno version (currently 7.0.65). A weekly job tries each new Uno

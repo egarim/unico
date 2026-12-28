@@ -46,6 +46,7 @@ internal sealed class HeadlessSwapChain : ISwapChain
 	public void Present()
 	{
 		Unico.Terminal.LastPixels = (_buffer, _width, _height);
+		if (Unico.Terminal.Pixels && _buffer != 0) Unico.CellGrid.FromPixels(_buffer, _width, _height);
 		Unico.Terminal.Present();
 	}
 

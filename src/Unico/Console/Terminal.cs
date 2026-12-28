@@ -5,6 +5,7 @@ public static class Terminal
 {
 	public static bool Dump;   // --dump: no escape codes; frames stay in the grid for a text snapshot.
 	public static int Frames;
+	public static bool Pixels;         // UseConsole(c => c.Pixels()): Skia draws, the picture is shown with half blocks
 	public static string? PixelsPath;  // --pixels: save the last Skia frame as raw BGRA ("width height" header line, then bytes)
 	public static (nint ptr, int w, int h) LastPixels;
 

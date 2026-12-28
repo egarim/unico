@@ -37,12 +37,18 @@ public static class ConsoleHostBuilderExtensions
 		Unico.CellGrid.Resize(columns, rows);
 		Unico.Terminal.Active = true;
 
-		builder.GraphicsBackend(new Unico.ConsoleBackend());
-		builder.FontProvider(new Unico.ConsoleFontProvider());
+		Unico.Terminal.Pixels = console.AsPixels;
+		if (!console.AsPixels)
+		{
+			builder.GraphicsBackend(new Unico.ConsoleBackend());
+			builder.FontProvider(new Unico.ConsoleFontProvider());
+		}
 		builder.AddHostBuilder(() =>
 		{
 			var headlessBuilder = new HeadlessHostBuilder();
 			headlessBuilder.WithSize(columns * Unico.CellGrid.CellW, rows * Unico.CellGrid.CellH);
+			// A cell is 8 by 16 layout units and shows 1 by 2 pixels, so the mouse and resizing work as in cell mode.
+			if (console.AsPixels) headlessBuilder.WithScale(1f / Unico.CellGrid.CellW);
 			return headlessBuilder;
 		});
 		return builder;

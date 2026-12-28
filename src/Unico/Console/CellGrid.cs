@@ -40,6 +40,16 @@ public static class CellGrid
 	public static ref Cell At(int col, int row) => ref Cells[row * Cols + col];
 
 	/// <summary>Writes only the rows that changed since the last flush, as 24-bit ANSI.</summary>
+	/// <summary>Pixel mode: a BGRA picture becomes half blocks, the upper pixel as the character's colour and the lower as its background.</summary>
+	public static unsafe void FromPixels(nint bgra, int width, int height)
+	{
+		var px = (byte*)bgra;
+		Color At(int x, int y) { var p = px + (Math.Min(y, height - 1) * width + Math.Min(x, width - 1)) * 4; return Color.FromArgb(255, p[2], p[1], p[0]); }
+		for (var r = 0; r < Rows; r++)
+			for (var c = 0; c < Cols; c++)
+				Cells[r * Cols + c] = new Cell { Ch = '▀', Fg = At(c, r * 2), Bg = At(c, r * 2 + 1) };
+	}
+
 	public static void Flush(TextWriter o)
 	{
 		var full = _shown.Length != Cells.Length;
