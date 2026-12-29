@@ -49,7 +49,7 @@ in the [README](README.md).
 >
 > It is an early preview, it is open source, and it is on NuGet: `dotnet add package Unico --prerelease`
 >
-> Not made or endorsed by Uno Platform. Built on their work, with thanks.
+> Thanks to the Uno Platform team for the great work on the multi-platform architecture. They did the heavy lifting; we just added a new head.
 >
 > github.com/egarim/unico
 
@@ -69,7 +69,7 @@ in the [README](README.md).
 >
 > `dotnet add package Unico --prerelease` · github.com/egarim/unico · Apache-2.0
 >
-> Not affiliated with Uno Platform. Feedback welcome, especially from people who know Uno's hosts.
+> Thanks to the Uno Platform team for the great work on the multi-platform architecture. They did the heavy lifting; we just added a new head. Feedback welcome, especially from people who know Uno's hosts.
 
 ## Short posts for the shorts
 

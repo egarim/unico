@@ -45,8 +45,8 @@ from an empty folder. The parts:
 - **Words burned in.** Every spoken sentence is also shown as text.
 - **No strobing.** Dim instead of flashing black and white; a white flash at most once a bar.
 - **Explain the one idea a newcomer does not know** (for Unico: what a "head" is). Show it, do not only say it.
-- **Honest labels.** "Early preview" where it is one. If the project builds on someone else's product, say that it
-  is not made or endorsed by them.
+- **Honest labels.** "Early preview" where it is one. If the project builds on someone else's product, thank
+  them for their work; never imply they made or endorse it.
 - **Look at frames before sending.** Render stills of every scene (`./render.sh stills name@frame`) and check for
   clipped text, empty shots, and a background that starts changing just before a cut.
 

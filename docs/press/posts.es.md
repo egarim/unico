@@ -46,7 +46,7 @@ En cada descripción: *Versión preliminar. Teclas y ratón guionizados, salida 
 >
 > Es una versión preliminar, es código abierto y está en NuGet: `dotnet add package Unico --prerelease`
 >
-> No está hecho ni avalado por Uno Platform. Está construido sobre su trabajo, con agradecimiento.
+> Gracias al equipo de Uno Platform por el gran trabajo en la arquitectura multiplataforma. Ellos hicieron el trabajo pesado; nosotros solo agregamos un nuevo proyecto principal.
 >
 > github.com/egarim/unico
 
