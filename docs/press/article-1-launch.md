@@ -75,5 +75,6 @@ dotnet add package Unico --prerelease
 
 The code is at [github.com/egarim/unico](https://github.com/egarim/unico), under the Apache-2.0 licence.
 
-Unico is an early preview. It is not made or endorsed by Uno Platform, and it needs one exact Uno version for now.
+Unico is an early preview, and it needs one exact Uno version for now. Thanks to the Uno Platform team for the great
+work on the multi-platform architecture: they did the heavy lifting, Unico just adds a new head.
 The [second article](article-2-how-it-works.md) explains why, and how it works.

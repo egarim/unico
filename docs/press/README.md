@@ -44,7 +44,8 @@ In Spanish (the opening has no words and is shared):
 **When you write your own text**, keep these true:
 
 - Unico is an **early preview** and an experiment. It is open source (Apache-2.0).
-- It is **not made or endorsed by Uno Platform**. It builds on Uno Platform, which is their work.
+- **Thank the Uno Platform team.** They did the heavy multi-platform architecture; Unico just adds a new head. Do not
+  write "not made or endorsed by Uno Platform"; never say or imply that Uno Platform made it or endorses it either.
 - Miguel de Icaza's gui.cs (today Terminal.Gui) was an **inspiration**. He has nothing to do with Unico.
 - The films use **scripted keys and mouse**. The voice is the author's, made with a voice model. The agent in the films is a scripted demo.
 - Tested in real terminals on **Linux and macOS**, and over SSH. On Windows only the automated check runs so far,

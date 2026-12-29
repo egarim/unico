@@ -22,7 +22,8 @@ code editor with a file tree, tabs and syntax colours, written in about three hu
 Unico is an early preview. It works with one exact version of Uno Platform for now, and some controls do not have
 a terminal look yet. The code is public under the Apache-2.0 licence, and the package is on NuGet as `Unico`.
 
-Unico is an independent project. It is not made or endorsed by Uno Platform. It was inspired by gui.cs, Miguel de
+Unico is an independent project. Thanks to the Uno Platform team for the great work on the multi-platform architecture: they did the heavy
+lifting, Unico just adds a new head. It was inspired by gui.cs, Miguel de
 Icaza's terminal toolkit for .NET, with which it has no connection.
 
 **Pictures and films:** [LINK]  **Code:** https://github.com/egarim/unico  **Contact:** [ADDRESS]
