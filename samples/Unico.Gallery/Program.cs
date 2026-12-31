@@ -63,6 +63,8 @@ sealed class Gallery : Application
 		save.Click += (_, _) => status.Text = $"Save pressed {++clicks} time(s)";
 		var cancel = new Button { Content = "Cancel", IsEnabled = false };
 
+		var row = new Button { Content = new TextBlock { Text = "Two lines\nin a button" }, Width = 160, HorizontalContentAlignment = HorizontalAlignment.Left, IsTabStop = false };
+
 		var check = new CheckBox { Content = "Remember me" };
 		check.Checked += (_, _) => status.Text = "Remember me: on";
 		check.Unchecked += (_, _) => status.Text = "Remember me: off";
@@ -76,7 +78,7 @@ sealed class Gallery : Application
 
 		var page = new StackPanel { Margin = new Thickness(16), Spacing = 16 };
 		page.Children.Add(new TextBlock { Text = "CONTROLS", FontFamily = new FontFamily("Block") });
-		page.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { save, cancel } });
+		page.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { save, cancel, row } });
 		page.Children.Add(check);
 		page.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { new RadioButton { Content = "Small", GroupName = "size", IsChecked = true }, new RadioButton { Content = "Large", GroupName = "size" } } });
 		page.Children.Add(new ToggleSwitch { Header = "Notifications" });
