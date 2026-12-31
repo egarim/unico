@@ -56,6 +56,7 @@ jobs:
           dotnet samples/Unico.Gallery/bin/Release/net10.0/Unico.Gallery.dll --dump --size 70x38 --keys '\t \t ' --seconds 3 | tee gallery.txt
           grep -q "Remember me: on" gallery.txt
           grep -q "\[x\] Remember me" gallery.txt
+          grep -A1 "Two lines" gallery.txt | grep -q "in a button"   # a button grows with what is in it
           grep -q "🇸🇻 👩‍💻" gallery.txt   # a flag and a joined emoji, each one character
           grep -q "✕ ⚙ ⌕  ⣰⣿⣆  letter spacing keeps words whole" gallery.txt   # icon characters, a small shape in braille, letter spacing
           # The second page: a drop-down opens over the page with one row for each item, and choosing one is reported.

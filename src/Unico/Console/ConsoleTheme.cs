@@ -26,7 +26,7 @@ public static class ConsoleTheme
 		    <Setter Property="Template">
 		      <Setter.Value>
 		        <ControlTemplate TargetType="Button">
-		          <Grid x:Name="Root" Background="{TemplateBinding Background}" Height="16">
+		          <Grid x:Name="Root" Background="{TemplateBinding Background}" MinHeight="16">
 		            <VisualStateManager.VisualStateGroups>
 		              <VisualStateGroup x:Name="CommonStates">
 		                <VisualState x:Name="Normal" />
@@ -49,7 +49,8 @@ public static class ConsoleTheme
 		              </VisualStateGroup>
 		            </VisualStateManager.VisualStateGroups>
 		            <ContentPresenter x:Name="Content" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
-		                              Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+		                              Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+		                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
 		          </Grid>
 		        </ControlTemplate>
 		      </Setter.Value>

@@ -246,11 +246,36 @@ internal sealed class ConsoleSession(ConsoleBackend factory) : IPresentSession
 
 	private int _textRow = -1, _textCol; private float _textX;
 
+	/// <summary>
+	/// The row a text line goes in. The text and the clip of a one-line box are rounded to rows separately, so a box that
+	/// lies between two rows could clip its own text away: there the text takes the row the box shows.
+	/// </summary>
+	// ponytail: only for clips under two rows; in a taller one the moved line could land on its neighbour.
+	private static int TextRow(float baseline, in Rect clip)
+	{
+		var row = (int)Math.Floor((baseline - 6) / H);
+		double middle = row * H + H / 2, real = baseline - 4;
+		if (clip.IsEmpty || clip.Height >= 2 * H || real < clip.Top || real >= clip.Bottom) return row;
+		return middle < clip.Top ? row + 1 : middle >= clip.Bottom ? row - 1 : row;
+	}
+
+	/// <summary>A one-line box of 22 units shows its line wherever it lies; a line scrolled out of it stays out.</summary>
+	internal static void CheckRows()
+	{
+		for (var top = 0; top < 64; top++)
+		{
+			var clip = new Rect(0, top, 100, 22);
+			var row = TextRow(top + 3 + 12, clip);
+			if (row * H + H / 2 < clip.Top || row * H + H / 2 >= clip.Bottom) throw new InvalidOperationException($"A box at {top} hides its text.");
+			if (TextRow(top + 60, clip) != (int)Math.Floor((top + 60 - 6) / (double)H)) throw new InvalidOperationException($"A box at {top} pulls in a line from outside.");
+		}
+	}
+
 	private void PutChar(Vector2 baselineOrigin, char ch, Color color, byte attr = 0)
 	{
 		var p = Dev(baselineOrigin.X, baselineOrigin.Y);
 		// The baseline sits 12px below the cell top; +-6px of tolerance absorbs sub-cell layout offsets.
-		int col = (int)Math.Floor((p.X + W / 2) / W), row = (int)Math.Floor((p.Y - 6) / H);
+		int col = (int)Math.Floor((p.X + W / 2) / W), row = TextRow(p.Y, _clip);
 		// Letter spacing (CharacterSpacing, which Material styles set) moves each character a fraction of a cell.
 		// Rounding each one alone opens a gap inside a word, so a character that follows the last one closely
 		// goes into the next cell whatever the fraction.
